@@ -32,6 +32,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final homeList = find.byKey(const Key('home-dashboard-list'));
+    await tester.drag(homeList, const Offset(0, -500));
+    await tester.pumpAndSettle();
+
     final searchBar = find.byKey(const Key('home-search-bar'));
     await tester.ensureVisible(searchBar);
 

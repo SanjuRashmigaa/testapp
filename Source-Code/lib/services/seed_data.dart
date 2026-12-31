@@ -98,7 +98,7 @@ abstract final class SeedData {
             'his phone charger.',
         category: HelpCategory.elderlyCare,
         urgency: HelpUrgency.high,
-        status: RequestStatus.resolved,
+        status: RequestStatus.completed,
         neighborhood: 'Greenview Heights',
         timeframe: 'Completed yesterday',
         requesterId: 'neighbor-divya',

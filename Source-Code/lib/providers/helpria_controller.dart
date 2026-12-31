@@ -77,8 +77,8 @@ class HelpriaController extends ChangeNotifier {
       _requests.where((r) => r.status == RequestStatus.open).length;
   int get inProgressCount =>
       _requests.where((r) => r.status == RequestStatus.inProgress).length;
-  int get resolvedCount =>
-      _requests.where((r) => r.status == RequestStatus.resolved).length;
+  int get completedCount =>
+      _requests.where((r) => r.status == RequestStatus.completed).length;
 
   Future<void> initialize() async {
     _isLoading = true;
@@ -101,11 +101,9 @@ class HelpriaController extends ChangeNotifier {
 
   void _sortRequests() {
     _requests.sort((a, b) {
-      // Active requests before drafts and resolved/cancelled.
-      final aClosed =
-          a.status == RequestStatus.resolved || a.status == RequestStatus.cancelled;
-      final bClosed =
-          b.status == RequestStatus.resolved || b.status == RequestStatus.cancelled;
+      // Active requests (Open, In Progress) before Completed.
+      final aClosed = a.status == RequestStatus.completed;
+      final bClosed = b.status == RequestStatus.completed;
       if (aClosed != bClosed) return aClosed ? 1 : -1;
 
       // Sort by newest first.
@@ -501,7 +499,7 @@ class HelpriaController extends ChangeNotifier {
 
     if (!found) return false;
     await _storage.saveOffers(_offers);
-    await updateRequest(req.copyWith(status: RequestStatus.resolved));
+    await updateRequest(req.copyWith(status: RequestStatus.completed));
     return true;
   }
 

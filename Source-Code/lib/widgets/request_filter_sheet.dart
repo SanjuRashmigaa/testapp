@@ -43,12 +43,7 @@ class _RequestFilterSheetBody extends StatelessWidget {
         final locations = controller.availableLocations;
         final matchCount = controller.filteredRequests.length;
 
-        const statusOptions = [
-          RequestStatus.open,
-          RequestStatus.inProgress,
-          RequestStatus.resolved,
-          RequestStatus.cancelled,
-        ];
+        const statusOptions = RequestStatus.workflowStatuses;
 
         return SafeArea(
           top: false,

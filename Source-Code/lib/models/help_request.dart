@@ -45,15 +45,23 @@ enum RequestStatus {
   draft('Draft', Color(0xFF475569)),
   open('Open', Color(0xFF1D4ED8)),
   inProgress('In Progress', Color(0xFFD97706)),
-  resolved('Resolved', Color(0xFF16A34A)),
-  cancelled('Cancelled', Color(0xFF64748B));
+  completed('Completed', Color(0xFF16A34A));
 
   const RequestStatus(this.label, this.color);
 
   final String label;
   final Color color;
 
+  /// The three primary public request lifecycle statuses.
+  static const List<RequestStatus> workflowStatuses = [
+    open,
+    inProgress,
+    completed,
+  ];
+
   static RequestStatus fromName(String? raw) {
+    // Migrate legacy status values stored by older app versions.
+    if (raw == 'resolved') return RequestStatus.completed;
     return RequestStatus.values.firstWhere(
       (s) => s.name == raw,
       orElse: () => RequestStatus.open,

@@ -84,7 +84,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             publish && widget.editingRequest!.status == RequestStatus.draft
                 ? RequestStatus.open
                 : widget.editingRequest!.status;
-        await widget.controller.updateRequest(
+        final saved = await widget.controller.editOwnRequest(
           widget.editingRequest!.copyWith(
             title: _titleController.text.trim(),
             description: _descriptionController.text.trim(),
@@ -98,6 +98,16 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 : _contactNoteController.text.trim(),
           ),
         );
+        if (!saved) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('You can only edit your own help requests.'),
+              ),
+            );
+          }
+          return;
+        }
       } else {
         await widget.controller.createRequest(
           title: _titleController.text,

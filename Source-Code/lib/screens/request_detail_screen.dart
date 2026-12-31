@@ -47,6 +47,31 @@ class RequestDetailScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Request details'),
             actions: [
+              if (isOwner) ...[
+                IconButton(
+                  tooltip: 'Edit request',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Edit Request')),
+                          body: CreateRequestScreen(
+                            controller: controller,
+                            editingRequest: request,
+                            onSaved: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Delete request',
+                  icon: Icon(Icons.delete_outline_rounded, color: colors.error),
+                  onPressed: () => _confirmDelete(context, request),
+                ),
+              ],
               IconButton(
                 tooltip: 'Copy summary',
                 icon: const Icon(Icons.share_outlined),
@@ -475,8 +500,8 @@ class RequestDetailScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete request?'),
-        content: const Text(
-          'This removes the help request and its local offers from your device.',
+        content: Text(
+          'Are you sure you want to delete "${request.title}"? This removes it and its local offers from your device.',
         ),
         actions: [
           TextButton(
@@ -486,7 +511,7 @@ class RequestDetailScreen extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
-              await controller.deleteRequest(request.id);
+              await controller.deleteOwnRequest(request.id);
               if (dialogContext.mounted) {
                 Navigator.pop(dialogContext);
                 Navigator.of(context).pop();

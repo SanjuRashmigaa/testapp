@@ -4,6 +4,7 @@ import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/request_card.dart';
+import 'create_request_screen.dart';
 import 'request_detail_screen.dart';
 
 class ActivityScreen extends StatelessWidget {
@@ -37,10 +38,11 @@ class ActivityScreen extends StatelessWidget {
             _RequestListTab(
               requests: controller.myRequests,
               controller: controller,
+              allowOwnerActions: true,
               emptyIcon: Icons.post_add_rounded,
               emptyTitle: 'No requests posted yet',
               emptySubtitle:
-                  'Requests you create will appear here so you can update or resolve them.',
+                  'Requests you create will appear here so you can edit, publish, or delete them.',
               actionLabel: 'Post request',
               onAction: onCreateTap,
             ),
@@ -74,6 +76,7 @@ class _RequestListTab extends StatelessWidget {
     required this.emptyIcon,
     required this.emptyTitle,
     required this.emptySubtitle,
+    this.allowOwnerActions = false,
     this.actionLabel,
     this.onAction,
   });
@@ -83,8 +86,63 @@ class _RequestListTab extends StatelessWidget {
   final IconData emptyIcon;
   final String emptyTitle;
   final String emptySubtitle;
+  final bool allowOwnerActions;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  void _openEdit(BuildContext context, HelpRequest req) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Edit Request')),
+          body: CreateRequestScreen(
+            controller: controller,
+            editingRequest: req,
+            onSaved: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, HelpRequest req) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete request?'),
+        content: Text(
+          'Are you sure you want to delete "${req.title}"? This removes it and any offers from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              final deleted = await controller.deleteOwnRequest(req.id);
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+              }
+              if (deleted && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Request deleted.'),
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () => controller.restoreRequest(req),
+                    ),
+                  ),
+                );
+              }
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,12 +161,19 @@ class _RequestListTab extends StatelessWidget {
       itemCount: requests.length,
       itemBuilder: (context, index) {
         final req = requests[index];
+        final isOwner = controller.isOwnedByMe(req);
         return RequestCard(
           request: req,
           offerCount: controller.offersForRequest(req.id).length,
           isBookmarked: controller.isBookmarked(req.id),
           isFlagged: controller.isFlagged(req.id),
           onBookmarkToggle: () => controller.toggleBookmark(req.id),
+          onEdit: (allowOwnerActions && isOwner)
+              ? () => _openEdit(context, req)
+              : null,
+          onDelete: (allowOwnerActions && isOwner)
+              ? () => _confirmDelete(context, req)
+              : null,
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(

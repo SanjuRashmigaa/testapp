@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
 import '../models/app_settings.dart';
+import '../models/chat_message.dart';
 import '../models/help_offer.dart';
 import '../models/help_request.dart';
 import '../models/user_profile.dart';
@@ -169,10 +170,40 @@ class LocalStorageService {
     );
   }
 
+  Future<List<ChatMessage>> loadMessages() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.messagesStorageKey);
+    if (raw == null || raw.trim().isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final items = <ChatMessage>[];
+      for (final entry in decoded) {
+        if (entry is Map<String, dynamic>) {
+          try {
+            items.add(ChatMessage.fromJson(entry));
+          } catch (_) {
+            // Skip malformed chat messages safely.
+          }
+        }
+      }
+      return items;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveMessages(List<ChatMessage> messages) async {
+    final prefs = await _getPrefs();
+    final encoded = jsonEncode(messages.map((m) => m.toJson()).toList());
+    await prefs.setString(AppConstants.messagesStorageKey, encoded);
+  }
+
   Future<void> clearAll() async {
     final prefs = await _getPrefs();
     await prefs.remove(AppConstants.requestsStorageKey);
     await prefs.remove(AppConstants.offersStorageKey);
+    await prefs.remove(AppConstants.messagesStorageKey);
     await prefs.remove(AppConstants.bookmarksStorageKey);
     await prefs.remove(AppConstants.flagsStorageKey);
     await prefs.remove(AppConstants.profileStorageKey);

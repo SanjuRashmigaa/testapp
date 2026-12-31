@@ -12,6 +12,7 @@ abstract final class AppConstants {
   static const String settingsStorageKey = 'helpria_settings_v1';
   static const String accountsStorageKey = 'helpria_accounts_v1';
   static const String sessionStorageKey = 'helpria_session_v1';
+  static const String messagesStorageKey = 'helpria_messages_v1';
 
   // Validation limits
   static const int minTitleLength = 5;
@@ -20,6 +21,7 @@ abstract final class AppConstants {
   static const int maxDescriptionLength = 600;
   static const int maxNeighborhoodLength = 60;
   static const int maxOfferMessageLength = 300;
+  static const int maxChatMessageLength = 500;
   static const int maxBioLength = 200;
 
   static const List<String> flagReasons = [

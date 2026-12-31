@@ -747,7 +747,12 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      areaController.dispose();
+      bioController.dispose();
+      photoUrlController.dispose();
+    });
   }
 
   void _confirmReset(BuildContext context) {

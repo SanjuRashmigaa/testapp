@@ -45,6 +45,9 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
+    if (controller.searchQuery.isEmpty && _searchController.text.isNotEmpty) {
+      _searchController.clear();
+    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final items = controller.filteredRequests;

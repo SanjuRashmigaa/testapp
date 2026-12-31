@@ -39,7 +39,6 @@ class HomeDashboardScreen extends StatefulWidget {
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  HelpCategory? _selectedCategory;
 
   @override
   void dispose() {
@@ -51,7 +50,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   void _clearSearch() {
     _searchController.clear();
     widget.controller.clearFilters();
-    setState(() => _selectedCategory = null);
+    setState(() {});
   }
 
   @override
@@ -62,9 +61,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final profile = controller.profile;
 
     final query = _searchController.text.trim().toLowerCase();
-    final hasSearch = query.isNotEmpty ||
-        _selectedCategory != null ||
-        controller.activeFilterCount > 0;
+    final hasSearch = query.isNotEmpty || controller.activeFilterCount > 0;
 
     final availableRequests = controller.requests.where((r) {
       if (r.status == RequestStatus.draft) return false;
@@ -77,8 +74,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               controller.selectedLocation!.toLowerCase()) {
         return false;
       }
-      final activeCategory = _selectedCategory ?? controller.selectedCategory;
-      if (activeCategory != null && r.category != activeCategory) {
+      if (controller.selectedCategory != null &&
+          r.category != controller.selectedCategory) {
         return false;
       }
       if (controller.selectedUrgency != null &&
@@ -338,13 +335,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   child: FilterChip(
                     label: const Text('All'),
                     showCheckmark: false,
-                    selected: _selectedCategory == null,
-                    onSelected: (_) =>
-                        setState(() => _selectedCategory = null),
+                    selected: controller.selectedCategory == null,
+                    onSelected: (_) => controller.setCategoryFilter(null),
                   ),
                 ),
                 ...HelpCategory.values.map((category) {
-                  final selected = _selectedCategory == category;
+                  final selected = controller.selectedCategory == category;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
@@ -356,8 +352,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ),
                       label: Text(category.label),
                       selected: selected,
-                      onSelected: (isSelected) => setState(
-                        () => _selectedCategory = isSelected ? category : null,
+                      onSelected: (isSelected) => controller.setCategoryFilter(
+                        isSelected ? category : null,
                       ),
                     ),
                   );

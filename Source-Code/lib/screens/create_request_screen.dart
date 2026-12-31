@@ -121,6 +121,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         );
         _titleController.clear();
         _descriptionController.clear();
+        _locationController.text = widget.controller.profile.neighborhood;
         _timeframeController.text = 'Today';
         _contactNoteController.clear();
         setState(() {

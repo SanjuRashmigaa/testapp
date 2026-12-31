@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants.dart';
@@ -542,6 +544,118 @@ class HelpriaController extends ChangeNotifier {
       .toList()
     ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
+  final StreamController<List<ChatMessage>> _messagesStreamController =
+      StreamController<List<ChatMessage>>.broadcast();
+  final StreamController<Map<String, String>> _typingStreamController =
+      StreamController<Map<String, String>>.broadcast();
+  final Map<String, String> _typingByOffer = {};
+
+  @override
+  void dispose() {
+    _messagesStreamController.close();
+    _typingStreamController.close();
+    super.dispose();
+  }
+
+  void _emitMessages() {
+    if (!_messagesStreamController.isClosed) {
+      _messagesStreamController.add(List.unmodifiable(_messages));
+    }
+  }
+
+  /// Real-time stream of messages for a specific offer conversation.
+  Stream<List<ChatMessage>> watchMessagesForOffer(String offerId) async* {
+    yield messagesForOffer(offerId);
+    await for (final all in _messagesStreamController.stream) {
+      final filtered = all.where((m) => m.offerId == offerId).toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      yield filtered;
+    }
+  }
+
+  /// Real-time typing indicator stream for a conversation (sender name or null).
+  Stream<String?> watchTypingForOffer(String offerId) async* {
+    yield _typingByOffer[offerId];
+    await for (final map in _typingStreamController.stream) {
+      yield map[offerId];
+    }
+  }
+
+  void setPartnerTyping({required String offerId, String? senderName}) {
+    if (senderName == null || senderName.trim().isEmpty) {
+      _typingByOffer.remove(offerId);
+    } else {
+      _typingByOffer[offerId] = senderName.trim();
+    }
+    if (!_typingStreamController.isClosed) {
+      _typingStreamController.add(Map.unmodifiable(_typingByOffer));
+    }
+  }
+
+  /// Pushes an incoming message into the real-time conversation stream.
+  Future<ChatMessage?> receiveMessage({
+    required String requestId,
+    required String offerId,
+    required String senderId,
+    required String senderName,
+    required String body,
+  }) async {
+    final trimmed = body.trim();
+    if (trimmed.isEmpty || trimmed.length > AppConstants.maxChatMessageLength) {
+      return null;
+    }
+
+    final offer = findOfferById(offerId);
+    if (offer == null || offer.requestId != requestId) return null;
+    final allowedStatus = offer.status == OfferStatus.accepted ||
+        offer.status == OfferStatus.completed;
+    if (!allowedStatus) return null;
+
+    final message = ChatMessage(
+      id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
+      requestId: requestId,
+      offerId: offerId,
+      senderId: senderId,
+      senderName: senderName.trim().isEmpty ? 'Neighbor' : senderName.trim(),
+      body: trimmed,
+      createdAt: DateTime.now(),
+    );
+
+    _messages = [..._messages, message];
+    await _storage.saveMessages(_messages);
+    _emitMessages();
+    notifyListeners();
+    return message;
+  }
+
+  /// Sends a simulated real-time reply from the other participant for local demo testing.
+  Future<void> simulateIncomingReply({
+    required String requestId,
+    required String offerId,
+  }) async {
+    final request = findRequestById(requestId);
+    final offer = findOfferById(offerId);
+    if (request == null || offer == null || !canMessageForOffer(offer)) return;
+
+    final isRequester = isOwnedByMe(request);
+    final senderId = isRequester ? offer.helperId : request.requesterId;
+    final senderName = isRequester ? offer.helperName : request.requesterName;
+
+    setPartnerTyping(offerId: offerId, senderName: senderName);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    setPartnerTyping(offerId: offerId, senderName: null);
+
+    await receiveMessage(
+      requestId: requestId,
+      offerId: offerId,
+      senderId: senderId,
+      senderName: senderName,
+      body: isRequester
+          ? 'Got it! On my way — I will update you when I arrive.'
+          : 'Thank you so much! That timing works great for me.',
+    );
+  }
+
   Future<ChatMessage?> sendMessage({
     required String requestId,
     required String offerId,
@@ -569,6 +683,7 @@ class HelpriaController extends ChangeNotifier {
 
     _messages = [..._messages, message];
     await _storage.saveMessages(_messages);
+    _emitMessages();
     notifyListeners();
     return message;
   }

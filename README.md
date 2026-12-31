@@ -90,7 +90,10 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
   - **Category** (synchronized dropdown menu + quick choice chips across all 7 categories)
   - **Location** (neighborhood/street area with a one-tap **My area** autofill button)
   - **Urgency Level** (`Low`, `Medium`, `High`, `Urgent` segmented selector with color-coded response priority hint)
-- Optional **Preferred timeframe** and **meeting/drop-off note**, plus a live **Preview request card** toggle and inline **Privacy Tip**.
+- Optional **Preferred timeframe** and **meeting/drop-off note**, a live **Preview request card** toggle, and an inline **Privacy Tip**.
+- **Save & Publish / Save Draft Actions:**
+  - **Submit & Publish Request** saves the record to the local database (`helpria_requests_v1`) with status `Open` so it immediately appears on the community feed.
+  - **Save as Draft** stores the record privately (`Draft`) in `Activity → Posted` until the author publishes it from the detail or edit screen.
 
 ### 3. Request Detail, Offers & Status Timeline (`RequestDetailScreen`)
 - Full description, neighborhood, timeframe, optional contact note, and requester metadata.

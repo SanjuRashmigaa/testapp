@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStatus(status) {
+      return status in ['draft', 'open', 'inProgress', 'completed'];
+    }
+
+    // User accounts (profile data only; passwords are managed by Firebase Auth)
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['id', 'displayName', 'neighborhood'])
+        && request.resource.data.id == userId
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40;
+      allow delete: if isOwner(userId);
+    }
+
+    // Community help requests
+    match /requests/{requestId} {
+      allow read: if isSignedIn()
+        && (resource.data.status != 'draft' || resource.data.requesterId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 5
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 15
+        && request.resource.data.description.size() <= 600
+        && isValidStatus(request.resource.data.status);
+
+      allow update: if isSignedIn()
+        && resource.data.requesterId == request.auth.uid
+        && request.resource.data.requesterId == resource.data.requesterId
+        && isValidStatus(request.resource.data.status);
+
+      allow delete: if isSignedIn()
+        && resource.data.requesterId == request.auth.uid;
+    }
+
+    // Help offers submitted by community members
+    match /offers/{offerId} {
+      allow read: if isSignedIn()
+        && (resource.data.helperId == request.auth.uid
+          || resource.data.requesterId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.helperId == request.auth.uid
+        && request.resource.data.status == 'offered'
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 8
+        && request.resource.data.message.size() <= 300;
+
+      // Helper can withdraw own offer; requester can accept, decline, or complete.
+      allow update: if isSignedIn()
+        && (
+          (resource.data.helperId == request.auth.uid
+            && request.resource.data.status == 'withdrawn')
+          || (resource.data.requesterId == request.auth.uid
+            && request.resource.data.status in ['accepted', 'declined', 'completed'])
+        );
+
+      allow delete: if isSignedIn()
+        && resource.data.helperId == request.auth.uid;
+    }
+
+    // Private messages between requester and accepted volunteer only
+    match /messages/{messageId} {
+      allow read: if isSignedIn()
+        && (resource.data.requesterId == request.auth.uid
+          || resource.data.helperId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && (request.resource.data.requesterId == request.auth.uid
+          || request.resource.data.helperId == request.auth.uid)
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 1
+        && request.resource.data.body.size() <= 500
+        && get(/databases/$(database)/documents/offers/$(request.resource.data.offerId)).data.status
+          in ['accepted', 'completed'];
+
+      allow update, delete: if false;
+    }
+
+    // Request status history audit log
+    match /history/{entryId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidStatus(request.resource.data.status);
+      allow update, delete: if false;
+    }
+
+    // Per-user notifications
+    match /notifications/{notificationId} {
+      allow read, update, delete: if isSignedIn()
+        && resource.data.recipientId == request.auth.uid;
+      allow create: if isSignedIn();
+    }
+  }
+}

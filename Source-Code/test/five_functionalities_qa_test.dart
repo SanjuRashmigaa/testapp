@@ -90,7 +90,9 @@ void main() {
     );
     expect(posted.status, RequestStatus.open);
 
-    // 3. Return Home -> tap Offer Help card -> shows open-only Requests feed
+    // 3. Return Home -> wait for confirmation snackbar to clear -> tap Offer Help card
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Offer Help'));

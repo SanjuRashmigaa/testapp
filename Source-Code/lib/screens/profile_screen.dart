@@ -567,192 +567,26 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _showEditProfileSheet(BuildContext context, UserProfile profile) {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: profile.displayName);
-    final areaController = TextEditingController(text: profile.neighborhood);
-    final bioController = TextEditingController(text: profile.bio);
-    final photoUrlController =
-        TextEditingController(text: profile.photoUrl ?? '');
-    var selectedPreset = profile.avatarPresetId;
-    final selectedSkills = Set<String>.from(profile.skills);
-
+    final messenger = ScaffoldMessenger.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Edit neighbor profile',
-                    style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 14),
-                  Center(
-                    child: UserAvatar(
-                      profile: profile.copyWith(
-                        displayName: nameController.text.trim().isNotEmpty
-                            ? nameController.text.trim()
-                            : profile.displayName,
-                        avatarPresetId: selectedPreset,
-                        photoUrl: photoUrlController.text.trim(),
-                      ),
-                      radius: 34,
-                      showBorder: false,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Choose profile picture',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: AvatarPreset.all.map((preset) {
-                      final isSelected = selectedPreset == preset.id;
-                      return ChoiceChip(
-                        key: Key('avatar-preset-${preset.id}'),
-                        avatar: Icon(
-                          preset.icon,
-                          size: 16,
-                          color: isSelected
-                              ? Colors.white
-                              : AppColors.primaryBlue,
-                        ),
-                        label: Text(
-                          preset.label,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        selected: isSelected,
-                        onSelected: (_) {
-                          setSheetState(() => selectedPreset = preset.id);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('edit-profile-photo-url'),
-                    controller: photoUrlController,
-                    validator: Validators.validatePhotoUrl,
-                    onChanged: (_) => setSheetState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Profile picture URL (optional)',
-                      hintText: 'https://example.com/photo.jpg',
-                      prefixIcon: Icon(Icons.image_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('edit-profile-name'),
-                    controller: nameController,
-                    validator: Validators.validateDisplayName,
-                    onChanged: (_) => setSheetState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Display name',
-                      prefixIcon: Icon(Icons.person_outline_rounded),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('edit-profile-location'),
-                    controller: areaController,
-                    validator: Validators.validateNeighborhood,
-                    decoration: const InputDecoration(
-                      labelText: 'Location / Neighborhood',
-                      prefixIcon: Icon(Icons.location_on_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: bioController,
-                    maxLines: 2,
-                    maxLength: AppConstants.maxBioLength,
-                    validator: Validators.validateBio,
-                    decoration: const InputDecoration(
-                      labelText: 'Short bio',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Ways I can help',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: AppConstants.defaultSkills.map((skill) {
-                      final selected = selectedSkills.contains(skill);
-                      return FilterChip(
-                        label: Text(skill, style: const TextStyle(fontSize: 12)),
-                        selected: selected,
-                        onSelected: (value) {
-                          setSheetState(() {
-                            if (value) {
-                              selectedSkills.add(skill);
-                            } else {
-                              selectedSkills.remove(skill);
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 18),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      if (!formKey.currentState!.validate()) return;
-                      final trimmedPhoto = photoUrlController.text.trim();
-                      await controller.updateProfile(
-                        profile.copyWith(
-                          displayName: nameController.text.trim(),
-                          neighborhood: areaController.text.trim(),
-                          bio: bioController.text.trim(),
-                          skills: selectedSkills.toList(),
-                          avatarPresetId: selectedPreset,
-                          photoUrl: trimmedPhoto.isEmpty ? null : trimmedPhoto,
-                          clearPhotoUrl: trimmedPhoto.isEmpty,
-                        ),
-                      );
-                      if (sheetContext.mounted) {
-                        Navigator.pop(sheetContext);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Profile saved locally.')),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.save_outlined),
-                    label: const Text('Save Profile'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      builder: (sheetContext) => _EditProfileSheet(
+        profile: profile,
+        controller: controller,
+        onSaved: () {
+          if (sheetContext.mounted) {
+            Navigator.pop(sheetContext);
+          }
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(
+              const SnackBar(content: Text('Profile saved locally.')),
+            );
+        },
       ),
-    ).whenComplete(() {
-      nameController.dispose();
-      areaController.dispose();
-      bioController.dispose();
-      photoUrlController.dispose();
-    });
+    );
   }
 
   void _confirmReset(BuildContext context) {
@@ -966,6 +800,216 @@ class _ProfileRequestHistoryCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({
+    required this.profile,
+    required this.controller,
+    required this.onSaved,
+  });
+
+  final UserProfile profile;
+  final HelpriaController controller;
+  final VoidCallback onSaved;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _areaController;
+  late final TextEditingController _bioController;
+  late final TextEditingController _photoUrlController;
+  late String _selectedPreset;
+  late Set<String> _selectedSkills;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.profile.displayName);
+    _areaController = TextEditingController(text: widget.profile.neighborhood);
+    _bioController = TextEditingController(text: widget.profile.bio);
+    _photoUrlController =
+        TextEditingController(text: widget.profile.photoUrl ?? '');
+    _selectedPreset = widget.profile.avatarPresetId;
+    _selectedSkills = Set<String>.from(widget.profile.skills);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _areaController.dispose();
+    _bioController.dispose();
+    _photoUrlController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Edit neighbor profile',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: UserAvatar(
+                  profile: widget.profile.copyWith(
+                    displayName: _nameController.text.trim().isNotEmpty
+                        ? _nameController.text.trim()
+                        : widget.profile.displayName,
+                    avatarPresetId: _selectedPreset,
+                    photoUrl: _photoUrlController.text.trim(),
+                  ),
+                  radius: 34,
+                  showBorder: false,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Choose profile picture',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: AvatarPreset.all.map((preset) {
+                  final isSelected = _selectedPreset == preset.id;
+                  return ChoiceChip(
+                    key: Key('avatar-preset-${preset.id}'),
+                    avatar: Icon(
+                      preset.icon,
+                      size: 16,
+                      color: isSelected
+                          ? Colors.white
+                          : AppColors.primaryBlue,
+                    ),
+                    label: Text(
+                      preset.label,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    selected: isSelected,
+                    onSelected: (_) {
+                      setState(() => _selectedPreset = preset.id);
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('edit-profile-photo-url'),
+                controller: _photoUrlController,
+                validator: Validators.validatePhotoUrl,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Profile picture URL (optional)',
+                  hintText: 'https://example.com/photo.jpg',
+                  prefixIcon: Icon(Icons.image_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('edit-profile-name'),
+                controller: _nameController,
+                validator: Validators.validateDisplayName,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Display name',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('edit-profile-location'),
+                controller: _areaController,
+                validator: Validators.validateNeighborhood,
+                decoration: const InputDecoration(
+                  labelText: 'Location / Neighborhood',
+                  prefixIcon: Icon(Icons.location_on_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _bioController,
+                maxLines: 2,
+                maxLength: AppConstants.maxBioLength,
+                validator: Validators.validateBio,
+                decoration: const InputDecoration(
+                  labelText: 'Short bio',
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Ways I can help',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: AppConstants.defaultSkills.map((skill) {
+                  final selected = _selectedSkills.contains(skill);
+                  return FilterChip(
+                    label: Text(skill, style: const TextStyle(fontSize: 12)),
+                    selected: selected,
+                    onSelected: (value) {
+                      setState(() {
+                        if (value) {
+                          _selectedSkills.add(skill);
+                        } else {
+                          _selectedSkills.remove(skill);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: () async {
+                  if (!_formKey.currentState!.validate()) return;
+                  final trimmedPhoto = _photoUrlController.text.trim();
+                  await widget.controller.updateProfile(
+                    widget.profile.copyWith(
+                      displayName: _nameController.text.trim(),
+                      neighborhood: _areaController.text.trim(),
+                      bio: _bioController.text.trim(),
+                      skills: _selectedSkills.toList(),
+                      avatarPresetId: _selectedPreset,
+                      photoUrl: trimmedPhoto.isEmpty ? null : trimmedPhoto,
+                      clearPhotoUrl: trimmedPhoto.isEmpty,
+                    ),
+                  );
+                  widget.onSaved();
+                },
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Save Profile'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'core/constants.dart';
+import 'models/app_notification.dart';
 import 'providers/helpria_controller.dart';
 import 'screens/activity_screen.dart';
 import 'screens/create_request_screen.dart';
@@ -33,10 +36,13 @@ class HelpriaApp extends StatefulWidget {
 }
 
 class _HelpriaAppState extends State<HelpriaApp> {
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   late final HelpriaController _controller;
   late final AuthService _authService;
   late final bool _ownsController;
   late final bool _ownsAuthService;
+  StreamSubscription<AppNotification>? _notificationSub;
   late bool _splashDone;
   int _selectedIndex = 0;
 
@@ -49,6 +55,17 @@ class _HelpriaAppState extends State<HelpriaApp> {
     _authService = widget.authService ?? AuthService();
     _splashDone = !widget.showSplash;
 
+    _notificationSub = _controller.notificationStream.listen((notification) {
+      if (!_controller.settings.urgentAlertsEnabled) return;
+      _messengerKey.currentState
+        ?..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${notification.title} — ${notification.body}'),
+          ),
+        );
+    });
+
     if (_ownsController) {
       _controller.initialize();
     }
@@ -59,6 +76,7 @@ class _HelpriaAppState extends State<HelpriaApp> {
 
   @override
   void dispose() {
+    _notificationSub?.cancel();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -196,6 +214,7 @@ class _HelpriaAppState extends State<HelpriaApp> {
         }
 
         return MaterialApp(
+          scaffoldMessengerKey: _messengerKey,
           title: AppConstants.appName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,

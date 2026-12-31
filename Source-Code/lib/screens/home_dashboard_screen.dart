@@ -11,6 +11,7 @@ import '../widgets/offer_help_sheet.dart';
 import '../widgets/request_card.dart';
 import '../widgets/request_filter_sheet.dart';
 import '../widgets/section_header.dart';
+import 'notifications_screen.dart';
 import 'request_detail_screen.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
@@ -153,6 +154,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ],
                     ),
                   ),
+                  IconButton(
+                    key: const Key('home-notifications-button'),
+                    tooltip: 'Notifications',
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              NotificationsScreen(controller: controller),
+                        ),
+                      );
+                    },
+                    icon: Badge(
+                      isLabelVisible: controller.unreadNotificationsCount > 0,
+                      label: Text('${controller.unreadNotificationsCount}'),
+                      backgroundColor: AppColors.urgentRed,
+                      child: const Icon(Icons.notifications_outlined, size: 21),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Search requests',
                     style: IconButton.styleFrom(

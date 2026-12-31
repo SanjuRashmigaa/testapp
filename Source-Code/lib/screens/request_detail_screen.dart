@@ -1,0 +1,754 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/constants.dart';
+import '../models/help_offer.dart';
+import '../models/help_request.dart';
+import '../providers/helpria_controller.dart';
+import '../utils/formatters.dart';
+import '../utils/validators.dart';
+import '../widgets/status_badges.dart';
+import 'create_request_screen.dart';
+
+class RequestDetailScreen extends StatelessWidget {
+  const RequestDetailScreen({
+    super.key,
+    required this.requestId,
+    required this.controller,
+  });
+
+  final String requestId;
+  final HelpriaController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final request = controller.findRequestById(requestId);
+        if (request == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Request details')),
+            body: const Center(
+              child: Text('This request is no longer available.'),
+            ),
+          );
+        }
+
+        final isOwner = controller.isOwnedByMe(request);
+        final isBookmarked = controller.isBookmarked(request.id);
+        final isFlagged = controller.isFlagged(request.id);
+        final hasMyOffer = controller.hasActiveOfferFromMe(request.id);
+        final offers = controller.offersForRequest(request.id);
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Request details'),
+            actions: [
+              IconButton(
+                tooltip: 'Copy summary',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: Formatters.formatShareSummary(request)),
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Request summary copied to clipboard.'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              IconButton(
+                tooltip: isBookmarked ? 'Remove bookmark' : 'Save request',
+                icon: Icon(
+                  isBookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                ),
+                onPressed: () => controller.toggleBookmark(request.id),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'flag') {
+                    _showFlagDialog(context, request);
+                  } else if (value == 'edit') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Edit request')),
+                          body: CreateRequestScreen(
+                            controller: controller,
+                            editingRequest: request,
+                            onSaved: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                      ),
+                    );
+                  } else if (value == 'delete') {
+                    _confirmDelete(context, request);
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (isOwner) ...[
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: ListTile(
+                        leading: Icon(Icons.edit_outlined),
+                        title: Text('Edit request'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: ListTile(
+                        leading: Icon(Icons.delete_outline, color: Colors.red),
+                        title: Text(
+                          'Delete request',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
+                  const PopupMenuItem(
+                    value: 'flag',
+                    child: ListTile(
+                      leading: Icon(Icons.flag_outlined),
+                      title: Text('Report / flag'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+            children: [
+              if (isFlagged)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.flag_rounded, color: colors.onErrorContainer),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'You flagged this post locally for community safety review.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onErrorContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  CategoryPill(category: request.category),
+                  UrgencyBadge(urgency: request.urgency),
+                  StatusBadge(status: request.status),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                request.title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Posted by ${request.requesterName} • ${Formatters.timeAgo(request.createdAt)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'How you can help',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        request.description,
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _InfoRow(
+                        icon: Icons.location_on_outlined,
+                        label: 'Neighborhood',
+                        value: request.neighborhood,
+                      ),
+                      const Divider(height: 20),
+                      _InfoRow(
+                        icon: Icons.schedule_outlined,
+                        label: 'Preferred timeframe',
+                        value: request.timeframe,
+                      ),
+                      if (request.contactNote != null &&
+                          request.contactNote!.isNotEmpty) ...[
+                        const Divider(height: 20),
+                        _InfoRow(
+                          icon: Icons.info_outline_rounded,
+                          label: 'Drop-off / contact note',
+                          value: request.contactNote!,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _StatusTimeline(status: request.status),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Text(
+                    'Community Offers (${offers.length})',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (offers.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      'No neighbors have offered help yet. Be the first to lend a hand!',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ...offers.map((offer) => _OfferTile(offer: offer)),
+            ],
+          ),
+          bottomSheet: _BottomActionBar(
+            request: request,
+            isOwner: isOwner,
+            hasMyOffer: hasMyOffer,
+            onOfferHelp: () => _showOfferSheet(context, request),
+            onWithdrawOffer: () async {
+              await controller.withdrawMyOffer(request.id);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Your offer was withdrawn.')),
+                );
+              }
+            },
+            onResolve: () async {
+              await controller.updateRequestStatus(
+                request.id,
+                RequestStatus.resolved,
+              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Marked request as resolved. Thank you!'),
+                  ),
+                );
+              }
+            },
+            onReopen: () async {
+              await controller.updateRequestStatus(
+                request.id,
+                RequestStatus.open,
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  void _showOfferSheet(BuildContext context, HelpRequest request) {
+    final formKey = GlobalKey<FormState>();
+    final messageController = TextEditingController();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Offer to help',
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Share when you are available and how you can assist ${request.requesterName}.',
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: messageController,
+                  maxLines: 3,
+                  maxLength: AppConstants.maxOfferMessageLength,
+                  validator: Validators.validateOfferMessage,
+                  decoration: const InputDecoration(
+                    labelText: 'Your message',
+                    hintText: 'e.g., I can drop by around 6 PM on my way home.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () async {
+                    if (!formKey.currentState!.validate()) return;
+                    await controller.submitOffer(
+                      requestId: request.id,
+                      message: messageController.text,
+                    );
+                    if (sheetContext.mounted) {
+                      Navigator.pop(sheetContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Your offer has been sent locally!'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.volunteer_activism_rounded),
+                  label: const Text('Send Offer'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showFlagDialog(BuildContext context, HelpRequest request) {
+    String selectedReason = AppConstants.flagReasons.first;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Report request'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select a reason. Flags are saved locally on this device.',
+              ),
+              const SizedBox(height: 12),
+              RadioGroup<String>(
+                groupValue: selectedReason,
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selectedReason = value);
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: AppConstants.flagReasons
+                      .map(
+                        (reason) => RadioListTile<String>(
+                          value: reason,
+                          title: Text(reason, style: const TextStyle(fontSize: 13)),
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                await controller.flagRequest(
+                  requestId: request.id,
+                  reason: selectedReason,
+                );
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Request flagged for safety review.'),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Submit Flag'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, HelpRequest request) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete request?'),
+        content: const Text(
+          'This removes the help request and its local offers from your device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              await controller.deleteRequest(request.id);
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: colors.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusTimeline extends StatelessWidget {
+  const _StatusTimeline({required this.status});
+
+  final RequestStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final step = switch (status) {
+      RequestStatus.open => 0,
+      RequestStatus.inProgress => 1,
+      RequestStatus.resolved => 2,
+      RequestStatus.cancelled => -1,
+    };
+
+    if (step == -1) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              const Icon(Icons.cancel_outlined, color: Colors.grey),
+              const SizedBox(width: 10),
+              Text(
+                'This request was cancelled.',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            _TimelineNode(label: 'Open', active: step >= 0),
+            Expanded(
+              child: Divider(
+                thickness: 2,
+                color: step >= 1 ? colors.primary : colors.outlineVariant,
+              ),
+            ),
+            _TimelineNode(label: 'In Progress', active: step >= 1),
+            Expanded(
+              child: Divider(
+                thickness: 2,
+                color: step >= 2 ? colors.primary : colors.outlineVariant,
+              ),
+            ),
+            _TimelineNode(label: 'Resolved', active: step >= 2),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineNode extends StatelessWidget {
+  const _TimelineNode({required this.label, required this.active});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          active ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          size: 20,
+          color: active ? colors.primary : colors.outline,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? colors.primary : colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OfferTile extends StatelessWidget {
+  const _OfferTile({required this.offer});
+
+  final HelpOffer offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final withdrawn = offer.status == OfferStatus.withdrawn;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: colors.secondaryContainer,
+                  child: Text(
+                    offer.helperName.isNotEmpty
+                        ? offer.helperName[0].toUpperCase()
+                        : 'H',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    offer.helperName,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  offer.status.label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: withdrawn ? colors.outline : colors.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              offer.message,
+              style: TextStyle(
+                color: withdrawn
+                    ? colors.onSurfaceVariant.withValues(alpha: 0.6)
+                    : colors.onSurface,
+                decoration: withdrawn ? TextDecoration.lineThrough : null,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              Formatters.timeAgo(offer.createdAt),
+              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomActionBar extends StatelessWidget {
+  const _BottomActionBar({
+    required this.request,
+    required this.isOwner,
+    required this.hasMyOffer,
+    required this.onOfferHelp,
+    required this.onWithdrawOffer,
+    required this.onResolve,
+    required this.onReopen,
+  });
+
+  final HelpRequest request;
+  final bool isOwner;
+  final bool hasMyOffer;
+  final VoidCallback onOfferHelp;
+  final VoidCallback onWithdrawOffer;
+  final VoidCallback onResolve;
+  final VoidCallback onReopen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isClosed = request.status == RequestStatus.resolved ||
+        request.status == RequestStatus.cancelled;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardTheme.color,
+        border: Border(
+          top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: isOwner
+            ? (isClosed
+                ? OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: onReopen,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Reopen Request'),
+                  )
+                : FilledButton.icon(
+                    onPressed: onResolve,
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    label: const Text('Mark as Resolved'),
+                  ))
+            : isClosed
+                ? OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: null,
+                    icon: const Icon(Icons.check_circle_rounded),
+                    label: const Text('Request Closed'),
+                  )
+                : hasMyOffer
+                    ? OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: onWithdrawOffer,
+                        icon: const Icon(Icons.undo_rounded),
+                        label: const Text('Withdraw My Offer'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: onOfferHelp,
+                        icon: const Icon(Icons.volunteer_activism_rounded),
+                        label: const Text('Offer to Help'),
+                      ),
+      ),
+    );
+  }
+}

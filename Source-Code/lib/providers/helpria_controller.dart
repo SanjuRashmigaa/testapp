@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants.dart';
+import '../models/app_notification.dart';
 import '../models/app_settings.dart';
 import '../models/chat_message.dart';
 import '../models/help_offer.dart';
@@ -21,6 +22,7 @@ class HelpriaController extends ChangeNotifier {
   List<HelpRequest> _requests = [];
   List<HelpOffer> _offers = [];
   List<ChatMessage> _messages = [];
+  List<AppNotification> _notifications = [];
   Set<String> _bookmarks = {};
   List<RequestFlag> _flags = [];
   UserProfile _profile = UserProfile.defaultProfile;
@@ -37,6 +39,9 @@ class HelpriaController extends ChangeNotifier {
   List<HelpRequest> get requests => List.unmodifiable(_requests);
   List<HelpOffer> get offers => List.unmodifiable(_offers);
   List<ChatMessage> get messages => List.unmodifiable(_messages);
+  List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  int get unreadNotificationsCount =>
+      _notifications.where((n) => !n.isRead).length;
   Set<String> get bookmarks => Set.unmodifiable(_bookmarks);
   List<RequestFlag> get flags => List.unmodifiable(_flags);
   UserProfile get profile => _profile;
@@ -82,6 +87,8 @@ class HelpriaController extends ChangeNotifier {
     _requests = await _storage.loadRequests();
     _offers = await _storage.loadOffers();
     _messages = await _storage.loadMessages();
+    _notifications = await _storage.loadNotifications();
+    _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     _bookmarks = await _storage.loadBookmarks();
     _flags = await _storage.loadFlags();
     _profile = await _storage.loadProfile();
@@ -327,12 +334,15 @@ class HelpriaController extends ChangeNotifier {
     _requests = _requests.where((r) => r.id != requestId).toList();
     _offers = _offers.where((o) => o.requestId != requestId).toList();
     _messages = _messages.where((m) => m.requestId != requestId).toList();
+    _notifications =
+        _notifications.where((n) => n.requestId != requestId).toList();
     _bookmarks.remove(requestId);
     _flags = _flags.where((f) => f.requestId != requestId).toList();
 
     await _storage.saveRequests(_requests);
     await _storage.saveOffers(_offers);
     await _storage.saveMessages(_messages);
+    await _storage.saveNotifications(_notifications);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     notifyListeners();
@@ -419,6 +429,17 @@ class HelpriaController extends ChangeNotifier {
 
     if (!found) return false;
     await _storage.saveOffers(_offers);
+
+    final acceptedOffer = findOfferById(offerId);
+    await _pushNotification(
+      type: NotificationType.offerAccepted,
+      title: 'Offer accepted!',
+      body: acceptedOffer != null
+          ? '${acceptedOffer.helperName}\'s offer for "${req.title}" was accepted. Tap to message privately.'
+          : 'An offer for "${req.title}" was accepted.',
+      requestId: requestId,
+      offerId: offerId,
+    );
 
     if (req.status == RequestStatus.open) {
       await updateRequest(req.copyWith(status: RequestStatus.inProgress));
@@ -548,13 +569,70 @@ class HelpriaController extends ChangeNotifier {
       StreamController<List<ChatMessage>>.broadcast();
   final StreamController<Map<String, String>> _typingStreamController =
       StreamController<Map<String, String>>.broadcast();
+  final StreamController<AppNotification> _notificationStreamController =
+      StreamController<AppNotification>.broadcast();
   final Map<String, String> _typingByOffer = {};
+
+  Stream<AppNotification> get notificationStream =>
+      _notificationStreamController.stream;
 
   @override
   void dispose() {
     _messagesStreamController.close();
     _typingStreamController.close();
+    _notificationStreamController.close();
     super.dispose();
+  }
+
+  Future<void> _pushNotification({
+    required NotificationType type,
+    required String title,
+    required String body,
+    required String requestId,
+    required String offerId,
+  }) async {
+    final notification = AppNotification(
+      id: 'ntf-${DateTime.now().microsecondsSinceEpoch}',
+      type: type,
+      title: title,
+      body: body,
+      requestId: requestId,
+      offerId: offerId,
+      createdAt: DateTime.now(),
+    );
+    _notifications = [notification, ..._notifications];
+    await _storage.saveNotifications(_notifications);
+    if (!_notificationStreamController.isClosed) {
+      _notificationStreamController.add(notification);
+    }
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    var changed = false;
+    _notifications = _notifications.map((n) {
+      if (n.id == notificationId && !n.isRead) {
+        changed = true;
+        return n.copyWith(isRead: true);
+      }
+      return n;
+    }).toList();
+    if (changed) {
+      await _storage.saveNotifications(_notifications);
+      notifyListeners();
+    }
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    if (unreadNotificationsCount == 0) return;
+    _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
+    await _storage.saveNotifications(_notifications);
+    notifyListeners();
+  }
+
+  Future<void> clearNotifications() async {
+    _notifications = [];
+    await _storage.saveNotifications(_notifications);
+    notifyListeners();
   }
 
   void _emitMessages() {
@@ -650,6 +728,17 @@ class HelpriaController extends ChangeNotifier {
     _messages = [..._messages, message];
     await _storage.saveMessages(_messages);
     _emitMessages();
+
+    final snippet =
+        trimmed.length > 72 ? '${trimmed.substring(0, 72)}...' : trimmed;
+    await _pushNotification(
+      type: NotificationType.newMessage,
+      title: 'New message from ${message.senderName}',
+      body: snippet,
+      requestId: requestId,
+      offerId: offerId,
+    );
+
     notifyListeners();
     return message;
   }
@@ -710,6 +799,17 @@ class HelpriaController extends ChangeNotifier {
     _messages = [..._messages, message];
     await _storage.saveMessages(_messages);
     _emitMessages();
+
+    final snippet =
+        trimmed.length > 72 ? '${trimmed.substring(0, 72)}...' : trimmed;
+    await _pushNotification(
+      type: NotificationType.newMessage,
+      title: 'New message from ${message.senderName}',
+      body: snippet,
+      requestId: requestId,
+      offerId: offerId,
+    );
+
     notifyListeners();
     return message;
   }
@@ -718,6 +818,7 @@ class HelpriaController extends ChangeNotifier {
     _requests = SeedData.initialRequests();
     _offers = SeedData.initialOffers();
     _messages = [];
+    _notifications = [];
     _bookmarks = {};
     _flags = [];
     _profile = UserProfile.defaultProfile;
@@ -727,6 +828,7 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveRequests(_requests);
     await _storage.saveOffers(_offers);
     await _storage.saveMessages(_messages);
+    await _storage.saveNotifications(_notifications);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     await _storage.saveProfile(_profile);
@@ -739,6 +841,7 @@ class HelpriaController extends ChangeNotifier {
     _requests = [];
     _offers = [];
     _messages = [];
+    _notifications = [];
     _bookmarks = {};
     _flags = [];
     clearFilters();

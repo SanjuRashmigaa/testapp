@@ -74,18 +74,23 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         HelpUrgency.urgent => 'Immediate — highlighted at the top for nearby help.',
       };
 
-  Future<void> _submit() async {
+  Future<void> _submit({bool publish = true}) async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
 
     try {
       if (_isEditing) {
+        final nextStatus =
+            publish && widget.editingRequest!.status == RequestStatus.draft
+                ? RequestStatus.open
+                : widget.editingRequest!.status;
         await widget.controller.updateRequest(
           widget.editingRequest!.copyWith(
             title: _titleController.text.trim(),
             description: _descriptionController.text.trim(),
             category: _selectedCategory,
             urgency: _selectedUrgency,
+            status: nextStatus,
             neighborhood: _locationController.text.trim(),
             timeframe: _timeframeController.text.trim(),
             contactNote: _contactNoteController.text.trim().isEmpty
@@ -102,6 +107,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           neighborhood: _locationController.text,
           timeframe: _timeframeController.text,
           contactNote: _contactNoteController.text,
+          publish: publish,
         );
         _titleController.clear();
         _descriptionController.clear();
@@ -115,14 +121,15 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       }
 
       if (mounted) {
+        final message = _isEditing
+            ? (publish && widget.editingRequest!.status == RequestStatus.draft
+                ? 'Draft published live to your community!'
+                : 'Help request updated successfully.')
+            : (publish
+                ? 'Saved & published to the community database!'
+                : 'Saved as a private draft on this device.');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _isEditing
-                  ? 'Help request updated successfully.'
-                  : 'Your help request has been posted!',
-            ),
-          ),
+          SnackBar(content: Text(message)),
         );
         widget.onSaved();
       }
@@ -459,7 +466,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           const SizedBox(height: 20),
           FilledButton.icon(
             key: const Key('submit-request-button'),
-            onPressed: _submitting ? null : _submit,
+            onPressed: _submitting ? null : () => _submit(publish: true),
             icon: _submitting
                 ? const SizedBox(
                     width: 18,
@@ -469,9 +476,33 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                       color: Colors.white,
                     ),
                   )
-                : Icon(_isEditing ? Icons.save_outlined : Icons.send_rounded),
-            label: Text(_isEditing ? 'Save Changes' : 'Post Help Request'),
+                : Icon(
+                    _isEditing &&
+                            widget.editingRequest!.status != RequestStatus.draft
+                        ? Icons.save_outlined
+                        : Icons.publish_rounded,
+                  ),
+            label: Text(
+              _isEditing
+                  ? (widget.editingRequest!.status == RequestStatus.draft
+                      ? 'Save & Publish Draft'
+                      : 'Save Changes')
+                  : 'Submit & Publish Request',
+            ),
           ),
+          if (!_isEditing) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const Key('save-draft-button'),
+                onPressed: _submitting ? null : () => _submit(publish: false),
+                icon: const Icon(Icons.bookmark_add_outlined, size: 19),
+                label: const Text('Save as Draft'),
+              ),
+            ),
+          ],
         ],
         ),
       ),

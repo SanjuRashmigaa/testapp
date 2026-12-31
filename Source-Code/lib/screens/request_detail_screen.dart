@@ -316,6 +316,16 @@ class RequestDetailScreen extends StatelessWidget {
                 RequestStatus.open,
               );
             },
+            onPublish: () async {
+              await controller.publishRequest(request.id);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Draft published live to the community feed!'),
+                  ),
+                );
+              }
+            },
           ),
         );
       },
@@ -552,11 +562,32 @@ class _StatusTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final step = switch (status) {
+      RequestStatus.draft => -2,
       RequestStatus.open => 0,
       RequestStatus.inProgress => 1,
       RequestStatus.resolved => 2,
       RequestStatus.cancelled => -1,
     };
+
+    if (step == -2) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.edit_note_rounded, color: colors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Saved as a private draft. Publish it when ready.',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     if (step == -1) {
       return Card(
@@ -715,6 +746,7 @@ class _BottomActionBar extends StatelessWidget {
     required this.onWithdrawOffer,
     required this.onResolve,
     required this.onReopen,
+    required this.onPublish,
   });
 
   final HelpRequest request;
@@ -724,10 +756,12 @@ class _BottomActionBar extends StatelessWidget {
   final VoidCallback onWithdrawOffer;
   final VoidCallback onResolve;
   final VoidCallback onReopen;
+  final VoidCallback onPublish;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDraft = request.status == RequestStatus.draft;
     final isClosed = request.status == RequestStatus.resolved ||
         request.status == RequestStatus.cancelled;
 
@@ -742,20 +776,26 @@ class _BottomActionBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: isOwner
-            ? (isClosed
-                ? OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: onReopen,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Reopen Request'),
+            ? (isDraft
+                ? FilledButton.icon(
+                    onPressed: onPublish,
+                    icon: const Icon(Icons.publish_rounded),
+                    label: const Text('Publish Request'),
                   )
-                : FilledButton.icon(
-                    onPressed: onResolve,
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: const Text('Mark as Resolved'),
-                  ))
+                : isClosed
+                    ? OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: onReopen,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Reopen Request'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: onResolve,
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: const Text('Mark as Resolved'),
+                      ))
             : isClosed
                 ? OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(

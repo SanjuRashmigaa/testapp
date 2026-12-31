@@ -100,6 +100,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Visual **Status Timeline** (`Open → In Progress → Resolved`, or `Cancelled`).
 - **Offer to Help** modal bottom sheet for neighbors; automatically advances `Open` requests to `In Progress`.
 - **Withdraw My Offer** option; automatically returns request to `Open` when no other active offers remain.
+- **Owner Offer Management:** Requesters can view all incoming community offers, **Accept** (advances request to `In Progress`), **Decline**, or **Mark Help Completed** (resolves the request), with owner-only permission checks in `HelpriaController`.
 - **Owner Controls:** Edit, delete (with confirmation dialog), mark as resolved, or reopen.
 - **Copy Summary / Share** to clipboard and **Report / Flag** safety dialog (persisted locally).
 

@@ -5,7 +5,9 @@ import 'package:helpria/services/local_storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Helpria shell renders feed and navigates across tabs', (tester) async {
+  testWidgets(
+      'Helpria home dashboard renders five functionality cards and navigates tabs',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final controller = HelpriaController(
@@ -22,12 +24,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Helpria'), findsOneWidget);
-    expect(find.text('Local Support Hub'), findsOneWidget);
-    expect(find.text('Feed'), findsOneWidget);
+    // Verify five main functionality cards on Home Dashboard
+    expect(find.text('Browse Help Requests'), findsOneWidget);
+    expect(find.text('Post Request'), findsOneWidget);
+    expect(find.text('Offer Help'), findsOneWidget);
+    expect(find.text('My Activity'), findsOneWidget);
+    expect(find.text('Profile & Safety'), findsOneWidget);
+
+    // Verify five bottom navigation items
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Requests'), findsOneWidget);
     expect(find.text('Post'), findsOneWidget);
     expect(find.text('Activity'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+
+    // Navigate via bottom bar
+    await tester.tap(find.text('Requests'));
+    await tester.pumpAndSettle();
+    expect(find.text('Local Support Hub'), findsOneWidget);
 
     await tester.tap(find.text('Post'));
     await tester.pumpAndSettle();
@@ -35,10 +49,18 @@ void main() {
 
     await tester.tap(find.text('Activity'));
     await tester.pumpAndSettle();
-    expect(find.text('My Activity'), findsOneWidget);
+    expect(find.text('My Activity'), findsWidgets);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Profile & Safety'), findsOneWidget);
+
+    // Jump back to Home and tap Offer Help card
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Offer Help'));
+    await tester.pumpAndSettle();
+    expect(controller.openOnly, isTrue);
+    expect(find.text('Local Support Hub'), findsOneWidget);
   });
 }

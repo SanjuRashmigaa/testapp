@@ -34,7 +34,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Local Support Hub'), findsOneWidget);
-    expect(find.text('Feed'), findsOneWidget);
+    expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
   });
 }

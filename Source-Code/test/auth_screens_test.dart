@@ -86,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.isAuthenticated, isTrue);
-    expect(find.text('Local Support Hub'), findsOneWidget);
+    expect(find.text('Quick Actions'), findsOneWidget);
 
     // Navigate to LogoutScreen directly and confirm logout
     await tester.pumpWidget(

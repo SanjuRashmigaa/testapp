@@ -50,11 +50,11 @@ void main() {
 
     // 4. Request status filter
     controller.clearFilters();
-    controller.setStatusFilter(RequestStatus.resolved);
+    controller.setStatusFilter(RequestStatus.completed);
     expect(controller.activeFilterCount, 1);
     expect(controller.filteredRequests, isNotEmpty);
     expect(
-      controller.filteredRequests.every((r) => r.status == RequestStatus.resolved),
+      controller.filteredRequests.every((r) => r.status == RequestStatus.completed),
       isTrue,
     );
 

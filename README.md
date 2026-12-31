@@ -35,7 +35,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 ## Objectives
 
 1. **Streamline Neighborhood Help Coordination:** Replace scattered group chats with structured help request cards containing category, urgency, neighborhood, timeframe, and clear status.
-2. **Encourage Safe & Fast Responses:** Give helpers a one-tap detail view with an inline **Offer to Help** sheet, status timeline (`Open → In Progress → Resolved`), and built-in community safety tips.
+2. **Encourage Safe & Fast Responses:** Give helpers a one-tap detail view with an inline **Offer to Help** sheet, status timeline (`Open → In Progress → Completed`), and built-in community safety tips.
 3. **Operate Reliably Offline:** Persist all requests, offers, bookmarks, flags, profile data, and preferences locally on the device without needing constant network connectivity.
 4. **Prioritize Privacy & Simplicity:** Avoid collecting unnecessary personal data, require zero sensitive runtime permissions, and prevent accidental sharing of sensitive info with in-app privacy hints.
 5. **Maintain Clean Engineering Standards:** Use modular folders (`core/`, `models/`, `providers/`, `screens/`, `services/`, `theme/`, `utils/`, `widgets/`), strict lint rules (`flutter_lints`), and automated unit & widget tests.
@@ -66,7 +66,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - **Local Password Security (`SecurityUtils`):** Passwords are never stored in plaintext — each account generates a random 16-byte salt (`Random.secure()`) and stores an iteratively stretched SHA-256 hash verified with constant-time comparison.
 
 ### 3. Home Dashboard & 5-Tab Bottom Navigation (`HomeDashboardScreen`, `DashboardFeatureCard`)
-- Blue gradient welcome hero card with user greeting, `"Connect , Help , Support."` tagline, live `Open / Active / Resolved` counts, and **Ask Help** quick action.
+- Blue gradient welcome hero card with user greeting, `"Connect , Help , Support."` tagline, live `Open / In Progress / Completed` counts, and **Ask Help** quick action.
 - **Five main functionality cards:**
   1. **Browse Help Requests** (featured card with live open count)
   2. **Post Request** (jumps to validated request form)
@@ -77,9 +77,9 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Persistent **5-tab bottom navigation bar:** `Home`, `Requests`, `Post`, `Activity`, `Profile`.
 
 ### 4. Community Help Feed (`FeedScreen`)
-- **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
+- **Local Support Hub Banner:** Displays live counts of `Open`, `In Progress`, and `Completed` requests with a quick **Ask Help** button.
 - **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
-- **4-Filter Modal Sheet (`RequestFilterSheet`):** Filter requests independently or together by **Location**, **Category**, **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`), and **Request Status** (`Open`, `In Progress`, `Resolved`, `Cancelled`), complete with a live matching count button (`Show X Results`), badge counter, and removable active filter chips.
+- **4-Filter Modal Sheet (`RequestFilterSheet`):** Filter requests independently or together by **Location**, **Category**, **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`), and **Request Status** (`Open`, `In Progress`, `Completed`), complete with a live matching count button (`Show X Results`), badge counter, and removable active filter chips.
 - **Rich Request Cards (`RequestCard`):** Shows category pill, urgency badge, status badge, neighborhood, timeframe, relative timestamp (`timeAgo`), offer count, bookmark toggle, local safety flag indicator, and an inline **Offer Help** button (turning into **Offering Help • Withdraw** once offered) on every available request.
 
 ### 5. Create & Edit Request (`CreateRequestScreen`)
@@ -97,7 +97,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 
 ### 3. Request Detail, Offers & Status Timeline (`RequestDetailScreen`)
 - Full description, neighborhood, timeframe, optional contact note, and requester metadata.
-- Visual **Status Timeline** (`Open → In Progress → Resolved`, or `Cancelled`).
+- Visual **Status Timeline** (`Open → In Progress → Completed`) with an owner-only segmented switcher to transition directly between all three statuses.
 - **Offer to Help** modal bottom sheet for neighbors; automatically advances `Open` requests to `In Progress`.
 - **Withdraw My Offer** option; automatically returns request to `Open` when no other active offers remain.
 - **Owner Offer Management:** Requesters can view all incoming community offers, **Accept** (advances request to `In Progress`), **Decline**, or **Mark Help Completed** (resolves the request), with owner-only permission checks in `HelpriaController`.
@@ -192,7 +192,7 @@ flowchart LR
     Browse --> Detail["Open Request Details"]
     Detail --> Offer["Submit 'Offer to Help'"]
     Offer --> InProg["Status -> 'In Progress'"]
-    InProg --> Resolve["Owner Marks 'Resolved'"]
+    InProg --> Resolve["Owner Marks 'Completed'"]
     InProg --> Withdraw["Helper Withdraws<br/>(Returns to 'Open')"]
     Detail --> Flag["Report / Flag Locally"]
 ```
@@ -252,7 +252,7 @@ flowchart LR
   "description": "Need a neighbor to pick up a paid prescription slip...",
   "category": "groceries | medical | elderlyCare | transport | repairs | tutoring | emergency",
   "urgency": "low | medium | high | urgent",
-  "status": "open | inProgress | resolved | cancelled",
+  "status": "open | inProgress | completed",
   "neighborhood": "Greenview Heights",
   "timeframe": "Today, before 7:00 PM",
   "requesterId": "neighbor-meena",

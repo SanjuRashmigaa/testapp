@@ -123,7 +123,7 @@ void main() {
     );
     expect(
       controller.findRequestById(myReq.id)?.status,
-      RequestStatus.resolved,
+      RequestStatus.completed,
     );
   });
 }

@@ -54,8 +54,8 @@ void main() {
     expect(controller.findRequestById(target.id)?.status, RequestStatus.open);
 
     // Resolve own request
-    await controller.updateRequestStatus(created.id, RequestStatus.resolved);
-    expect(controller.findRequestById(created.id)?.status, RequestStatus.resolved);
+    await controller.updateRequestStatus(created.id, RequestStatus.completed);
+    expect(controller.findRequestById(created.id)?.status, RequestStatus.completed);
 
     // Flag a request
     await controller.flagRequest(

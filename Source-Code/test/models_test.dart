@@ -34,6 +34,14 @@ void main() {
       expect(decoded.createdAt, now);
     });
 
+    test('exposes exactly three workflow statuses and migrates legacy resolved', () {
+      expect(
+        RequestStatus.workflowStatuses.map((s) => s.label).toList(),
+        ['Open', 'In Progress', 'Completed'],
+      );
+      expect(RequestStatus.fromName('resolved'), RequestStatus.completed);
+    });
+
     test('throws FormatException when id or title missing', () {
       expect(
         () => HelpRequest.fromJson({'title': 'Only title'}),

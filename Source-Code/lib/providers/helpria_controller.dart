@@ -564,21 +564,47 @@ class HelpriaController extends ChangeNotifier {
   }
 
   /// Real-time stream of messages for a specific offer conversation.
-  Stream<List<ChatMessage>> watchMessagesForOffer(String offerId) async* {
-    yield messagesForOffer(offerId);
-    await for (final all in _messagesStreamController.stream) {
-      final filtered = all.where((m) => m.offerId == offerId).toList()
-        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      yield filtered;
-    }
+  Stream<List<ChatMessage>> watchMessagesForOffer(String offerId) {
+    late StreamSubscription<List<ChatMessage>> subscription;
+    late StreamController<List<ChatMessage>> out;
+    out = StreamController<List<ChatMessage>>(
+      onListen: () {
+        out.add(messagesForOffer(offerId));
+        subscription = _messagesStreamController.stream.listen(
+          (all) {
+            final filtered = all.where((m) => m.offerId == offerId).toList()
+              ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+            if (!out.isClosed) out.add(filtered);
+          },
+          onDone: () {
+            if (!out.isClosed) out.close();
+          },
+        );
+      },
+      onCancel: () => subscription.cancel(),
+    );
+    return out.stream;
   }
 
   /// Real-time typing indicator stream for a conversation (sender name or null).
-  Stream<String?> watchTypingForOffer(String offerId) async* {
-    yield _typingByOffer[offerId];
-    await for (final map in _typingStreamController.stream) {
-      yield map[offerId];
-    }
+  Stream<String?> watchTypingForOffer(String offerId) {
+    late StreamSubscription<Map<String, String>> subscription;
+    late StreamController<String?> out;
+    out = StreamController<String?>(
+      onListen: () {
+        out.add(_typingByOffer[offerId]);
+        subscription = _typingStreamController.stream.listen(
+          (map) {
+            if (!out.isClosed) out.add(map[offerId]);
+          },
+          onDone: () {
+            if (!out.isClosed) out.close();
+          },
+        );
+      },
+      onCancel: () => subscription.cancel(),
+    );
+    return out.stream;
   }
 
   void setPartnerTyping({required String offerId, String? senderName}) {

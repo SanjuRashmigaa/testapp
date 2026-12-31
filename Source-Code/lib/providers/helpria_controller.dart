@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_error.dart';
 import '../core/constants.dart';
 import '../models/app_notification.dart';
 import '../models/app_settings.dart';
@@ -20,6 +21,7 @@ class HelpriaController extends ChangeNotifier {
   final LocalStorageService _storage;
 
   bool _isLoading = true;
+  AppError? _lastError;
   List<HelpRequest> _requests = [];
   List<HelpOffer> _offers = [];
   List<ChatMessage> _messages = [];
@@ -38,7 +40,19 @@ class HelpriaController extends ChangeNotifier {
   bool _openOnly = false;
 
   bool get isLoading => _isLoading;
+  AppError? get lastError => _lastError;
   List<HelpRequest> get requests => List.unmodifiable(_requests);
+
+  void clearError() {
+    if (_lastError == null) return;
+    _lastError = null;
+    notifyListeners();
+  }
+
+  void _setError(Object error) {
+    _lastError = AppErrorHandler.fromException(error);
+    notifyListeners();
+  }
   List<HelpOffer> get offers => List.unmodifiable(_offers);
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
@@ -85,23 +99,29 @@ class HelpriaController extends ChangeNotifier {
 
   Future<void> initialize() async {
     _isLoading = true;
+    _lastError = null;
     notifyListeners();
 
-    _requests = await _storage.loadRequests();
-    _offers = await _storage.loadOffers();
-    _messages = await _storage.loadMessages();
-    _notifications = await _storage.loadNotifications();
-    _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    _history = await _storage.loadHistory();
-    _bookmarks = await _storage.loadBookmarks();
-    _flags = await _storage.loadFlags();
-    _profile = await _storage.loadProfile();
-    _settings = await _storage.loadSettings();
+    try {
+      _requests = await _storage.loadRequests();
+      _offers = await _storage.loadOffers();
+      _messages = await _storage.loadMessages();
+      _notifications = await _storage.loadNotifications();
+      _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      _history = await _storage.loadHistory();
+      _bookmarks = await _storage.loadBookmarks();
+      _flags = await _storage.loadFlags();
+      _profile = await _storage.loadProfile();
+      _settings = await _storage.loadSettings();
 
-    _bootstrapMissingHistory();
-    _sortRequests();
-    _isLoading = false;
-    notifyListeners();
+      _bootstrapMissingHistory();
+      _sortRequests();
+    } catch (error) {
+      _setError(error);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   void _bootstrapMissingHistory() {

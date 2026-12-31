@@ -166,9 +166,41 @@ class _HelpriaAppState extends State<HelpriaApp> {
 
           currentScreen = Scaffold(
             key: const ValueKey('helpria-shell'),
-            body: IndexedStack(
-              index: _selectedIndex,
-              children: destinations,
+            body: Column(
+              children: [
+                if (_controller.lastError != null)
+                  MaterialBanner(
+                    backgroundColor: const Color(0xFFFEE2E2),
+                    leading: const Icon(
+                      Icons.error_outline_rounded,
+                      color: Color(0xFFDC2626),
+                    ),
+                    content: Text(
+                      _controller.lastError!.message,
+                      style: const TextStyle(
+                        color: Color(0xFF991B1B),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: _controller.clearError,
+                        child: const Text('Dismiss'),
+                      ),
+                      TextButton(
+                        onPressed: _controller.initialize,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                Expanded(
+                  child: IndexedStack(
+                    index: _selectedIndex,
+                    children: destinations,
+                  ),
+                ),
+              ],
             ),
             bottomNavigationBar: Container(
               decoration: BoxDecoration(

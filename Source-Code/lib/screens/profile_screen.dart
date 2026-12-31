@@ -4,6 +4,7 @@ import '../core/constants.dart';
 import '../models/user_profile.dart';
 import '../providers/helpria_controller.dart';
 import '../services/auth_service.dart';
+import '../services/firebase_config.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import 'logout_screen.dart';
@@ -416,6 +417,45 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Cloud Database',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Card(
+            child: ListTile(
+              key: const Key('profile-firebase-status'),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: FirebaseBootstrap.isReady
+                      ? AppColors.successGreen.withValues(alpha: 0.14)
+                      : colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  FirebaseBootstrap.isReady
+                      ? Icons.cloud_done_outlined
+                      : Icons.cloud_off_outlined,
+                  color: FirebaseBootstrap.isReady
+                      ? AppColors.successGreen
+                      : colors.primary,
+                  size: 20,
+                ),
+              ),
+              title: Text(
+                FirebaseBootstrap.isReady
+                    ? 'Firebase Connected'
+                    : 'Offline Local Storage',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(FirebaseBootstrap.statusMessage),
             ),
           ),
           const SizedBox(height: 14),

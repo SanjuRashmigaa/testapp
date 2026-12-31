@@ -19,6 +19,7 @@ void main() {
       HelpriaApp(
         controller: controller,
         showSplash: true,
+        requireAuth: false,
         splashDuration: const Duration(milliseconds: 250),
       ),
     );

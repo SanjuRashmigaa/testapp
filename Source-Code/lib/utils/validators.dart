@@ -93,6 +93,18 @@ abstract final class Validators {
     return null;
   }
 
+  static String? validatePhotoUrl(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return 'Enter a valid http(s) image URL or leave blank.';
+    }
+    return null;
+  }
+
   static final RegExp _emailPattern =
       RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
   static final RegExp _phonePattern = RegExp(r'^\+?[0-9\s\-]{7,15}$');

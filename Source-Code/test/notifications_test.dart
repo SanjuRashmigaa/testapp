@@ -44,6 +44,7 @@ void main() {
       senderName: 'Divya N.',
       body: 'Great! I will come around 6 PM tomorrow.',
     );
+    await Future<void>.delayed(Duration.zero);
 
     expect(controller.notifications.length, 2);
     expect(controller.unreadNotificationsCount, 2);

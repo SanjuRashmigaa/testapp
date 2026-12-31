@@ -10,6 +10,7 @@ import '../utils/formatters.dart';
 import '../widgets/offer_help_sheet.dart';
 import '../widgets/status_badges.dart';
 import 'create_request_screen.dart';
+import 'private_chat_screen.dart';
 
 class RequestDetailScreen extends StatelessWidget {
   const RequestDetailScreen({
@@ -311,6 +312,18 @@ class RequestDetailScreen extends StatelessWidget {
                   (offer) => _OfferTile(
                     offer: offer,
                     canManage: isOwner,
+                    canMessage: controller.canMessageForOffer(offer),
+                    onMessage: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PrivateChatScreen(
+                            controller: controller,
+                            requestId: request.id,
+                            offerId: offer.id,
+                          ),
+                        ),
+                      );
+                    },
                     onAccept: () async {
                       final ok = await controller.acceptOffer(
                         requestId: request.id,
@@ -687,6 +700,8 @@ class _OfferTile extends StatelessWidget {
   const _OfferTile({
     required this.offer,
     this.canManage = false,
+    this.canMessage = false,
+    this.onMessage,
     this.onAccept,
     this.onDecline,
     this.onComplete,
@@ -694,6 +709,8 @@ class _OfferTile extends StatelessWidget {
 
   final HelpOffer offer;
   final bool canManage;
+  final bool canMessage;
+  final VoidCallback? onMessage;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
   final VoidCallback? onComplete;
@@ -811,6 +828,21 @@ class _OfferTile extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ],
+            if (canMessage) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: Key('message-offer-${offer.id}'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(38),
+                  ),
+                  onPressed: onMessage,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  label: const Text('Private Message'),
+                ),
               ),
             ],
             if (canManage && offer.status == OfferStatus.accepted) ...[

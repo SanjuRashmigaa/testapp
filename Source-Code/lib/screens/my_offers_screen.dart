@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/status_badges.dart';
+import 'private_chat_screen.dart';
 import 'request_detail_screen.dart';
 
 class MyOffersScreen extends StatefulWidget {
@@ -142,6 +143,19 @@ class _MyOffersScreenState extends State<MyOffersScreen> {
                           return _MyOfferCard(
                             offer: offer,
                             request: request,
+                            onMessage: controller.canMessageForOffer(offer)
+                                ? () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => PrivateChatScreen(
+                                          controller: controller,
+                                          requestId: offer.requestId,
+                                          offerId: offer.id,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : null,
                             onViewRequest: request == null
                                 ? null
                                 : () {
@@ -230,6 +244,7 @@ class _MyOfferCard extends StatelessWidget {
   const _MyOfferCard({
     required this.offer,
     required this.request,
+    required this.onMessage,
     required this.onViewRequest,
     required this.onWithdraw,
     required this.theme,
@@ -238,6 +253,7 @@ class _MyOfferCard extends StatelessWidget {
 
   final HelpOffer offer;
   final HelpRequest? request;
+  final VoidCallback? onMessage;
   final VoidCallback? onViewRequest;
   final VoidCallback? onWithdraw;
   final ThemeData theme;
@@ -353,6 +369,19 @@ class _MyOfferCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
+                  if (onMessage != null)
+                    TextButton.icon(
+                      key: Key('my-offer-message-${offer.id}'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: onMessage,
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 16,
+                      ),
+                      label: const Text('Message'),
+                    ),
                   if (onWithdraw != null)
                     TextButton.icon(
                       key: Key('my-offer-withdraw-${offer.id}'),

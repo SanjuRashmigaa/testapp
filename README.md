@@ -79,7 +79,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 ### 4. Community Help Feed (`FeedScreen`)
 - **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
 - **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
-- **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).
+- **4-Filter Modal Sheet (`RequestFilterSheet`):** Filter requests independently or together by **Location**, **Category**, **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`), and **Request Status** (`Open`, `In Progress`, `Resolved`, `Cancelled`), complete with a live matching count button (`Show X Results`), badge counter, and removable active filter chips.
 - **Rich Request Cards (`RequestCard`):** Shows category pill, urgency badge, status badge, neighborhood, timeframe, relative timestamp (`timeAgo`), offer count, bookmark toggle, and local safety flag indicator.
 
 ### 5. Create & Edit Request (`CreateRequestScreen`)

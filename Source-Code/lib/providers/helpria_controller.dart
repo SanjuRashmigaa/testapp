@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/constants.dart';
 import '../models/app_settings.dart';
+import '../models/chat_message.dart';
 import '../models/help_offer.dart';
 import '../models/help_request.dart';
 import '../models/user_profile.dart';
@@ -16,6 +18,7 @@ class HelpriaController extends ChangeNotifier {
   bool _isLoading = true;
   List<HelpRequest> _requests = [];
   List<HelpOffer> _offers = [];
+  List<ChatMessage> _messages = [];
   Set<String> _bookmarks = {};
   List<RequestFlag> _flags = [];
   UserProfile _profile = UserProfile.defaultProfile;
@@ -31,6 +34,7 @@ class HelpriaController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   List<HelpRequest> get requests => List.unmodifiable(_requests);
   List<HelpOffer> get offers => List.unmodifiable(_offers);
+  List<ChatMessage> get messages => List.unmodifiable(_messages);
   Set<String> get bookmarks => Set.unmodifiable(_bookmarks);
   List<RequestFlag> get flags => List.unmodifiable(_flags);
   UserProfile get profile => _profile;
@@ -75,6 +79,7 @@ class HelpriaController extends ChangeNotifier {
 
     _requests = await _storage.loadRequests();
     _offers = await _storage.loadOffers();
+    _messages = await _storage.loadMessages();
     _bookmarks = await _storage.loadBookmarks();
     _flags = await _storage.loadFlags();
     _profile = await _storage.loadProfile();
@@ -319,11 +324,13 @@ class HelpriaController extends ChangeNotifier {
   Future<void> deleteRequest(String requestId) async {
     _requests = _requests.where((r) => r.id != requestId).toList();
     _offers = _offers.where((o) => o.requestId != requestId).toList();
+    _messages = _messages.where((m) => m.requestId != requestId).toList();
     _bookmarks.remove(requestId);
     _flags = _flags.where((f) => f.requestId != requestId).toList();
 
     await _storage.saveRequests(_requests);
     await _storage.saveOffers(_offers);
+    await _storage.saveMessages(_messages);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     notifyListeners();
@@ -513,9 +520,63 @@ class HelpriaController extends ChangeNotifier {
     notifyListeners();
   }
 
+  HelpOffer? findOfferById(String offerId) {
+    for (final offer in _offers) {
+      if (offer.id == offerId) return offer;
+    }
+    return null;
+  }
+
+  /// Returns true only for the requester or accepted volunteer on an accepted/completed offer.
+  bool canMessageForOffer(HelpOffer offer) {
+    final req = findRequestById(offer.requestId);
+    if (req == null) return false;
+    final allowedStatus = offer.status == OfferStatus.accepted ||
+        offer.status == OfferStatus.completed;
+    if (!allowedStatus) return false;
+    return isOwnedByMe(req) || offer.helperId == _profile.id;
+  }
+
+  List<ChatMessage> messagesForOffer(String offerId) => _messages
+      .where((m) => m.offerId == offerId)
+      .toList()
+    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  Future<ChatMessage?> sendMessage({
+    required String requestId,
+    required String offerId,
+    required String body,
+  }) async {
+    final trimmed = body.trim();
+    if (trimmed.isEmpty || trimmed.length > AppConstants.maxChatMessageLength) {
+      return null;
+    }
+
+    final offer = findOfferById(offerId);
+    if (offer == null || offer.requestId != requestId || !canMessageForOffer(offer)) {
+      return null;
+    }
+
+    final message = ChatMessage(
+      id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
+      requestId: requestId,
+      offerId: offerId,
+      senderId: _profile.id,
+      senderName: _profile.displayName,
+      body: trimmed,
+      createdAt: DateTime.now(),
+    );
+
+    _messages = [..._messages, message];
+    await _storage.saveMessages(_messages);
+    notifyListeners();
+    return message;
+  }
+
   Future<void> resetDemoData() async {
     _requests = SeedData.initialRequests();
     _offers = SeedData.initialOffers();
+    _messages = [];
     _bookmarks = {};
     _flags = [];
     _profile = UserProfile.defaultProfile;
@@ -524,6 +585,7 @@ class HelpriaController extends ChangeNotifier {
 
     await _storage.saveRequests(_requests);
     await _storage.saveOffers(_offers);
+    await _storage.saveMessages(_messages);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     await _storage.saveProfile(_profile);
@@ -535,6 +597,7 @@ class HelpriaController extends ChangeNotifier {
     await _storage.clearAll();
     _requests = [];
     _offers = [];
+    _messages = [];
     _bookmarks = {};
     _flags = [];
     clearFilters();

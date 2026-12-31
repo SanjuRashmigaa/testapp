@@ -206,7 +206,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             firstName: firstName.isEmpty ? 'Neighbor' : firstName,
             openCount: controller.openCount,
             inProgressCount: controller.inProgressCount,
-            resolvedCount: controller.resolvedCount,
+            completedCount: controller.completedCount,
             onQuickPost: widget.onPostRequest,
           ),
           const SizedBox(height: 20),
@@ -439,14 +439,14 @@ class _DashboardHeroCard extends StatelessWidget {
     required this.firstName,
     required this.openCount,
     required this.inProgressCount,
-    required this.resolvedCount,
+    required this.completedCount,
     required this.onQuickPost,
   });
 
   final String firstName;
   final int openCount;
   final int inProgressCount;
-  final int resolvedCount;
+  final int completedCount;
   final VoidCallback onQuickPost;
 
   @override
@@ -535,9 +535,9 @@ class _DashboardHeroCard extends StatelessWidget {
                   children: [
                     _HeroStat(label: 'Open', value: '$openCount'),
                     const SizedBox(width: 8),
-                    _HeroStat(label: 'Active', value: '$inProgressCount'),
+                    _HeroStat(label: 'In Progress', value: '$inProgressCount'),
                     const SizedBox(width: 8),
-                    _HeroStat(label: 'Resolved', value: '$resolvedCount'),
+                    _HeroStat(label: 'Completed', value: '$completedCount'),
                   ],
                 ),
               ],

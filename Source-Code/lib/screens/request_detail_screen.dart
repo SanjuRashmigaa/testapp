@@ -282,7 +282,24 @@ class RequestDetailScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              _StatusTimeline(status: request.status),
+              _StatusTimeline(
+                status: request.status,
+                canUpdate: isOwner && request.status != RequestStatus.draft,
+                onChanged: (nextStatus) async {
+                  await controller.updateRequestStatus(request.id, nextStatus);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Status updated to ${nextStatus.label}.',
+                          ),
+                        ),
+                      );
+                  }
+                },
+              ),
               const SizedBox(height: 18),
               Row(
                 children: [
@@ -369,7 +386,7 @@ class RequestDetailScreen extends StatelessWidget {
                           ..showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'Offer marked completed & request resolved!',
+                                'Offer marked completed & request completed!',
                               ),
                             ),
                           );
@@ -395,12 +412,12 @@ class RequestDetailScreen extends StatelessWidget {
             onResolve: () async {
               await controller.updateRequestStatus(
                 request.id,
-                RequestStatus.resolved,
+                RequestStatus.completed,
               );
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Marked request as resolved. Thank you!'),
+                    content: Text('Marked request as completed. Thank you!'),
                   ),
                 );
               }
@@ -585,22 +602,27 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _StatusTimeline extends StatelessWidget {
-  const _StatusTimeline({required this.status});
+  const _StatusTimeline({
+    required this.status,
+    this.canUpdate = false,
+    this.onChanged,
+  });
 
   final RequestStatus status;
+  final bool canUpdate;
+  final ValueChanged<RequestStatus>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final step = switch (status) {
-      RequestStatus.draft => -2,
+      RequestStatus.draft => -1,
       RequestStatus.open => 0,
       RequestStatus.inProgress => 1,
-      RequestStatus.resolved => 2,
-      RequestStatus.cancelled => -1,
+      RequestStatus.completed => 2,
     };
 
-    if (step == -2) {
+    if (step == -1) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -620,44 +642,53 @@ class _StatusTimeline extends StatelessWidget {
       );
     }
 
-    if (step == -1) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              const Icon(Icons.cancel_outlined, color: Colors.grey),
-              const SizedBox(width: 10),
-              Text(
-                'This request was cancelled.',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
           children: [
-            _TimelineNode(label: 'Open', active: step >= 0),
-            Expanded(
-              child: Divider(
-                thickness: 2,
-                color: step >= 1 ? colors.primary : colors.outlineVariant,
-              ),
+            Row(
+              children: [
+                _TimelineNode(label: 'Open', active: step >= 0),
+                Expanded(
+                  child: Divider(
+                    thickness: 2,
+                    color: step >= 1 ? colors.primary : colors.outlineVariant,
+                  ),
+                ),
+                _TimelineNode(label: 'In Progress', active: step >= 1),
+                Expanded(
+                  child: Divider(
+                    thickness: 2,
+                    color: step >= 2 ? colors.primary : colors.outlineVariant,
+                  ),
+                ),
+                _TimelineNode(label: 'Completed', active: step >= 2),
+              ],
             ),
-            _TimelineNode(label: 'In Progress', active: step >= 1),
-            Expanded(
-              child: Divider(
-                thickness: 2,
-                color: step >= 2 ? colors.primary : colors.outlineVariant,
+            if (canUpdate && onChanged != null) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<RequestStatus>(
+                  key: const Key('owner-status-selector'),
+                  showSelectedIcon: false,
+                  segments: RequestStatus.workflowStatuses
+                      .map(
+                        (s) => ButtonSegment<RequestStatus>(
+                          value: s,
+                          label: Text(
+                            s.label,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  selected: {status},
+                  onSelectionChanged: (selection) => onChanged!(selection.first),
+                ),
               ),
-            ),
-            _TimelineNode(label: 'Resolved', active: step >= 2),
+            ],
           ],
         ),
       ),
@@ -892,8 +923,7 @@ class _BottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDraft = request.status == RequestStatus.draft;
-    final isClosed = request.status == RequestStatus.resolved ||
-        request.status == RequestStatus.cancelled;
+    final isClosed = request.status == RequestStatus.completed;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -924,7 +954,7 @@ class _BottomActionBar extends StatelessWidget {
                     : FilledButton.icon(
                         onPressed: onResolve,
                         icon: const Icon(Icons.check_circle_outline_rounded),
-                        label: const Text('Mark as Resolved'),
+                        label: const Text('Mark as Completed'),
                       ))
             : isClosed
                 ? OutlinedButton.icon(
@@ -933,7 +963,7 @@ class _BottomActionBar extends StatelessWidget {
                     ),
                     onPressed: null,
                     icon: const Icon(Icons.check_circle_rounded),
-                    label: const Text('Request Closed'),
+                    label: const Text('Request Completed'),
                   )
                 : hasMyOffer
                     ? OutlinedButton.icon(

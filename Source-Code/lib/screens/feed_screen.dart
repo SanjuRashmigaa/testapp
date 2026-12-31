@@ -143,7 +143,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   _CommunityStatsBanner(
                     openCount: controller.openCount,
                     inProgressCount: controller.inProgressCount,
-                    resolvedCount: controller.resolvedCount,
+                    completedCount: controller.completedCount,
                     onPostTap: widget.onCreateTap,
                   ),
                   const SizedBox(height: 16),
@@ -359,13 +359,13 @@ class _CommunityStatsBanner extends StatelessWidget {
   const _CommunityStatsBanner({
     required this.openCount,
     required this.inProgressCount,
-    required this.resolvedCount,
+    required this.completedCount,
     required this.onPostTap,
   });
 
   final int openCount;
   final int inProgressCount;
-  final int resolvedCount;
+  final int completedCount;
   final VoidCallback onPostTap;
 
   @override
@@ -472,14 +472,14 @@ class _CommunityStatsBanner extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     _StatItem(
-                      label: 'Active',
+                      label: 'In Progress',
                       value: '$inProgressCount',
                       icon: Icons.pending_actions_rounded,
                     ),
                     const SizedBox(width: 8),
                     _StatItem(
-                      label: 'Resolved',
-                      value: '$resolvedCount',
+                      label: 'Completed',
+                      value: '$completedCount',
                       icon: Icons.check_circle_outline_rounded,
                     ),
                   ],

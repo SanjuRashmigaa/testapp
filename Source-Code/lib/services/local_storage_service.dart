@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
+import '../models/app_notification.dart';
 import '../models/app_settings.dart';
 import '../models/chat_message.dart';
 import '../models/help_offer.dart';
@@ -199,11 +200,41 @@ class LocalStorageService {
     await prefs.setString(AppConstants.messagesStorageKey, encoded);
   }
 
+  Future<List<AppNotification>> loadNotifications() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.notificationsStorageKey);
+    if (raw == null || raw.trim().isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final items = <AppNotification>[];
+      for (final entry in decoded) {
+        if (entry is Map<String, dynamic>) {
+          try {
+            items.add(AppNotification.fromJson(entry));
+          } catch (_) {
+            // Skip malformed notification entries safely.
+          }
+        }
+      }
+      return items;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveNotifications(List<AppNotification> notifications) async {
+    final prefs = await _getPrefs();
+    final encoded = jsonEncode(notifications.map((n) => n.toJson()).toList());
+    await prefs.setString(AppConstants.notificationsStorageKey, encoded);
+  }
+
   Future<void> clearAll() async {
     final prefs = await _getPrefs();
     await prefs.remove(AppConstants.requestsStorageKey);
     await prefs.remove(AppConstants.offersStorageKey);
     await prefs.remove(AppConstants.messagesStorageKey);
+    await prefs.remove(AppConstants.notificationsStorageKey);
     await prefs.remove(AppConstants.bookmarksStorageKey);
     await prefs.remove(AppConstants.flagsStorageKey);
     await prefs.remove(AppConstants.profileStorageKey);

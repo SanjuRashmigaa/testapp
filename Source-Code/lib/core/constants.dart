@@ -13,6 +13,7 @@ abstract final class AppConstants {
   static const String accountsStorageKey = 'helpria_accounts_v1';
   static const String sessionStorageKey = 'helpria_session_v1';
   static const String messagesStorageKey = 'helpria_messages_v1';
+  static const String notificationsStorageKey = 'helpria_notifications_v1';
 
   // Validation limits
   static const int minTitleLength = 5;

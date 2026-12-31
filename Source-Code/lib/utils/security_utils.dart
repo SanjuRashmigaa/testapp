@@ -14,10 +14,11 @@ abstract final class SecurityUtils {
 
   /// Computes a salted SHA-256 hash using key stretching rounds for local storage.
   static String hashPassword(String password, String salt) {
-    var digest = utf8.encode('$salt:$password');
+    final saltBytes = utf8.encode(salt);
+    List<int> digest = utf8.encode('$salt:$password');
     // Light iterative stretching (local offline auth; use Argon2/bcrypt server-side).
     for (var i = 0; i < 1024; i++) {
-      digest = sha256.convert([...utf8.encode(salt), ...digest]).bytes;
+      digest = sha256.convert([...saltBytes, ...digest]).bytes;
     }
     return base64UrlEncode(digest);
   }

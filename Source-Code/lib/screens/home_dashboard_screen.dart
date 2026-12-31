@@ -5,6 +5,7 @@ import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashboard_feature_card.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/helpria_logo.dart';
 import '../widgets/request_card.dart';
 import '../widgets/section_header.dart';
@@ -34,15 +35,14 @@ class HomeDashboardScreen extends StatelessWidget {
     final colors = theme.colorScheme;
     final profile = controller.profile;
 
-    final urgentRequests = controller.requests
-        .where(
-          (r) =>
-              r.status == RequestStatus.open &&
-              (r.urgency == HelpUrgency.urgent ||
-                  r.urgency == HelpUrgency.high),
-        )
-        .take(2)
-        .toList();
+    final availableRequests = controller.requests.where((r) {
+      if (r.status == RequestStatus.draft) return false;
+      if (controller.settings.neighborhoodOnly &&
+          r.neighborhood.toLowerCase() != profile.neighborhood.toLowerCase()) {
+        return false;
+      }
+      return true;
+    }).toList();
 
     final firstName = profile.displayName.trim().split(' ').first;
     final activityTotal =
@@ -205,21 +205,31 @@ class HomeDashboardScreen extends StatelessWidget {
             ],
           ),
 
-          if (urgentRequests.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            SectionHeader(
-              title: 'Needs Attention Nearby',
-              subtitle: 'High & urgent open community requests',
-              trailing: TextButton(
-                onPressed: onOfferHelp,
-                child: const Text(
-                  'See all',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+          const SizedBox(height: 22),
+          SectionHeader(
+            title: 'Community Help Requests',
+            subtitle:
+                '${availableRequests.length} ${availableRequests.length == 1 ? 'request' : 'requests'} available',
+            trailing: TextButton(
+              onPressed: onBrowseRequests,
+              child: const Text(
+                'Filter',
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            const SizedBox(height: 10),
-            ...urgentRequests.map(
+          ),
+          const SizedBox(height: 10),
+          if (availableRequests.isEmpty)
+            EmptyState(
+              icon: Icons.volunteer_activism_outlined,
+              title: 'No community requests available',
+              subtitle:
+                  'Be the first neighbor to ask for help or adjust your neighborhood filter.',
+              actionLabel: 'Post request',
+              onAction: onPostRequest,
+            )
+          else
+            ...availableRequests.map(
               (req) => RequestCard(
                 request: req,
                 offerCount: controller.offersForRequest(req.id).length,
@@ -238,7 +248,6 @@ class HomeDashboardScreen extends StatelessWidget {
                 },
               ),
             ),
-          ],
         ],
       ),
     );

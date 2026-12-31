@@ -64,7 +64,7 @@ class HelpriaController extends ChangeNotifier {
 
   void _sortRequests() {
     _requests.sort((a, b) {
-      // Active requests before resolved/cancelled.
+      // Active requests before drafts and resolved/cancelled.
       final aClosed =
           a.status == RequestStatus.resolved || a.status == RequestStatus.cancelled;
       final bClosed =
@@ -79,6 +79,10 @@ class HelpriaController extends ChangeNotifier {
   List<HelpRequest> get filteredRequests {
     final query = _searchQuery.trim().toLowerCase();
     return _requests.where((req) {
+      // Keep unpublished drafts private to the author's Activity tab.
+      if (req.status == RequestStatus.draft) {
+        return false;
+      }
       if (_settings.neighborhoodOnly &&
           req.neighborhood.toLowerCase() != _profile.neighborhood.toLowerCase()) {
         return false;
@@ -178,6 +182,7 @@ class HelpriaController extends ChangeNotifier {
     required String neighborhood,
     required String timeframe,
     String? contactNote,
+    bool publish = true,
   }) async {
     final now = DateTime.now();
     final request = HelpRequest(
@@ -186,7 +191,7 @@ class HelpriaController extends ChangeNotifier {
       description: description.trim(),
       category: category,
       urgency: urgency,
-      status: RequestStatus.open,
+      status: publish ? RequestStatus.open : RequestStatus.draft,
       neighborhood: neighborhood.trim(),
       timeframe: timeframe.trim(),
       requesterId: _profile.id,
@@ -200,6 +205,12 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveRequests(_requests);
     notifyListeners();
     return request;
+  }
+
+  Future<void> publishRequest(String requestId) async {
+    final existing = findRequestById(requestId);
+    if (existing == null || existing.status != RequestStatus.draft) return;
+    await updateRequest(existing.copyWith(status: RequestStatus.open));
   }
 
   Future<void> updateRequest(HelpRequest updated) async {

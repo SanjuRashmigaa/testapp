@@ -42,6 +42,7 @@ enum HelpUrgency {
 }
 
 enum RequestStatus {
+  draft('Draft', Color(0xFF475569)),
   open('Open', Color(0xFF1D4ED8)),
   inProgress('In Progress', Color(0xFFD97706)),
   resolved('Resolved', Color(0xFF16A34A)),

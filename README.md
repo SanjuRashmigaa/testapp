@@ -103,11 +103,12 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - **Owner Controls:** Edit, delete (with confirmation dialog), mark as resolved, or reopen.
 - **Copy Summary / Share** to clipboard and **Report / Flag** safety dialog (persisted locally).
 
-### 4. My Activity (`ActivityScreen`)
+### 7. My Activity (`ActivityScreen`)
 - Three-tab view tracking:
-  - **Posted:** Requests created by the local user.
+  - **Posted:** Requests created by the local user, with inline **Edit** and **Delete** (with confirmation dialog & **Undo** restore) buttons.
   - **Helping:** Requests where the user has an active offer.
   - **Saved:** Bookmarked requests.
+- Ownership checks (`editOwnRequest`, `deleteOwnRequest`) prevent modifying or deleting another neighbor's request.
 
 ### 5. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).

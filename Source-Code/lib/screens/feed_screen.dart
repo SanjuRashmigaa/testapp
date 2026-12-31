@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/request_card.dart';
+import '../widgets/section_header.dart';
 import 'request_detail_screen.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -38,35 +40,45 @@ class _FeedScreenState extends State<FeedScreen> {
         final selected = widget.controller.selectedUrgency;
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Filter requests',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
                 ),
                 const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Show open requests only'),
-                  subtitle: const Text('Hide in-progress and resolved posts'),
-                  value: widget.controller.openOnly,
-                  onChanged: (value) {
-                    widget.controller.setOpenOnly(value);
-                    Navigator.pop(context);
-                  },
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: SwitchListTile(
+                    title: const Text(
+                      'Show open requests only',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text('Hide in-progress and resolved posts'),
+                    value: widget.controller.openOnly,
+                    onChanged: (value) {
+                      widget.controller.setOpenOnly(value);
+                      Navigator.pop(context);
+                    },
+                  ),
                 ),
-                const Divider(),
-                const SizedBox(height: 8),
+                const SizedBox(height: 18),
                 const Text(
                   'Urgency level',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -110,61 +122,124 @@ class _FeedScreenState extends State<FeedScreen> {
         controller.selectedUrgency != null ||
         controller.openOnly;
 
-    return SafeArea(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(68),
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border(
+              bottom: BorderSide(color: colors.outlineVariant),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.primaryBlue, AppColors.skyBlue],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.handshake_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppConstants.appName,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            height: 1.05,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Row(
                           children: [
-                            Text(
-                              AppConstants.appName,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: colors.primary,
-                              ),
+                            Icon(
+                              Icons.location_on_rounded,
+                              size: 12.5,
+                              color: colors.primary,
                             ),
-                            Text(
-                              controller.settings.neighborhoodOnly
-                                  ? '${controller.profile.neighborhood} only'
-                                  : 'Community requests • ${controller.profile.neighborhood}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                controller.settings.neighborhoodOnly
+                                    ? '${controller.profile.neighborhood} only'
+                                    : controller.profile.neighborhood,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      IconButton.filledTonal(
-                        tooltip: 'Filter options',
-                        onPressed: _openUrgencyFilterSheet,
-                        icon: Badge(
-                          isLabelVisible: controller.selectedUrgency != null ||
-                              controller.openOnly,
-                          child: const Icon(Icons.tune_rounded),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
+                  IconButton(
+                    tooltip: 'Filter options',
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _openUrgencyFilterSheet,
+                    icon: Badge(
+                      isLabelVisible: controller.selectedUrgency != null ||
+                          controller.openOnly,
+                      backgroundColor: AppColors.urgentRed,
+                      child: const Icon(Icons.tune_rounded, size: 21),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   _CommunityStatsBanner(
                     openCount: controller.openCount,
                     inProgressCount: controller.inProgressCount,
                     resolvedCount: controller.resolvedCount,
                     onPostTap: widget.onCreateTap,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: _searchController,
-                    onChanged: controller.setSearchQuery,
+                    onChanged: (value) {
+                      setState(() {});
+                      controller.setSearchQuery(value);
+                    },
                     decoration: InputDecoration(
                       hintText: 'Search help requests, area, or skill...',
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -174,15 +249,16 @@ class _FeedScreenState extends State<FeedScreen> {
                               icon: const Icon(Icons.close_rounded),
                               onPressed: () {
                                 _searchController.clear();
+                                setState(() {});
                                 controller.setSearchQuery('');
                               },
                             )
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   SizedBox(
-                    height: 38,
+                    height: 40,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
@@ -191,53 +267,62 @@ class _FeedScreenState extends State<FeedScreen> {
                           child: FilterChip(
                             label: const Text('All'),
                             selected: controller.selectedCategory == null,
+                            showCheckmark: false,
                             onSelected: (_) =>
                                 controller.setCategoryFilter(null),
                           ),
                         ),
                         ...HelpCategory.values.map(
-                          (category) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: FilterChip(
-                              avatar: Icon(category.icon, size: 16),
-                              label: Text(category.label),
-                              selected:
-                                  controller.selectedCategory == category,
-                              onSelected: (isSelected) =>
-                                  controller.setCategoryFilter(
-                                isSelected ? category : null,
+                          (category) {
+                            final isSelected =
+                                controller.selectedCategory == category;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                showCheckmark: false,
+                                avatar: Icon(
+                                  category.icon,
+                                  size: 16,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : colors.primary,
+                                ),
+                                label: Text(category.label),
+                                selected: isSelected,
+                                onSelected: (selected) =>
+                                    controller.setCategoryFilter(
+                                  selected ? category : null,
+                                ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ],
                     ),
                   ),
-                  if (hasActiveFilters) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Text(
-                          '${items.length} ${items.length == 1 ? 'result' : 'results'} found',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            controller.clearFilters();
-                          },
-                          icon: const Icon(Icons.clear_all_rounded, size: 16),
-                          label: const Text('Clear filters'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  const SizedBox(height: 16),
+                  SectionHeader(
+                    title: hasActiveFilters
+                        ? 'Filtered Requests'
+                        : 'Nearby Help Requests',
+                    subtitle:
+                        '${items.length} ${items.length == 1 ? 'request' : 'requests'} available',
+                    trailing: hasActiveFilters
+                        ? TextButton.icon(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              foregroundColor: colors.primary,
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                              controller.clearFilters();
+                            },
+                            icon: const Icon(Icons.clear_all_rounded, size: 17),
+                            label: const Text('Clear'),
+                          )
+                        : null,
+                  ),
                 ],
               ),
             ),
@@ -251,12 +336,13 @@ class _FeedScreenState extends State<FeedScreen> {
                     ? 'No matching help requests'
                     : 'No requests posted yet',
                 subtitle: hasActiveFilters
-                    ? 'Try clearing your search or category filter to see more neighborhood posts.'
-                    : 'Be the first to post a local help request for your community.',
+                    ? 'Try clearing your search or category filter to view more community posts.'
+                    : 'Be the first neighbor to ask for or offer local assistance.',
                 actionLabel: hasActiveFilters ? 'Reset filters' : 'Post request',
                 onAction: () {
                   if (hasActiveFilters) {
                     _searchController.clear();
+                    setState(() {});
                     controller.clearFilters();
                   } else {
                     widget.onCreateTap();
@@ -266,7 +352,7 @@ class _FeedScreenState extends State<FeedScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
               sliver: SliverList.builder(
                 itemCount: items.length,
                 itemBuilder: (context, index) {
@@ -312,68 +398,122 @@ class _CommunityStatsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Container(
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.primary, Color.lerp(colors.primary, colors.secondary, 0.45)!],
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1E40AF), AppColors.royalBlue, AppColors.skyBlue],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x331D4ED8),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned(
+            right: -28,
+            top: -32,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            left: -24,
+            bottom: -40,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.07),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      'Local Support Hub',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Local Support Hub',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Lend a hand or ask neighbors nearby.',
+                            style: TextStyle(
+                              color: Color(0xFFDBEAFE),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Offer a hand or ask neighbors nearby.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryBlue,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
+                      onPressed: onPostTap,
+                      icon: const Icon(Icons.add_rounded, size: 19),
+                      label: const Text('Ask Help'),
                     ),
                   ],
                 ),
-              ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: colors.primary,
-                  minimumSize: const Size(0, 38),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _StatItem(
+                      label: 'Open',
+                      value: '$openCount',
+                      icon: Icons.radio_button_checked_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _StatItem(
+                      label: 'Active',
+                      value: '$inProgressCount',
+                      icon: Icons.pending_actions_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _StatItem(
+                      label: 'Resolved',
+                      value: '$resolvedCount',
+                      icon: Icons.check_circle_outline_rounded,
+                    ),
+                  ],
                 ),
-                onPressed: onPostTap,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Ask Help'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _StatItem(label: 'Open', value: '$openCount'),
-              const SizedBox(width: 8),
-              _StatItem(label: 'Active', value: '$inProgressCount'),
-              const SizedBox(width: 8),
-              _StatItem(label: 'Resolved', value: '$resolvedCount'),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -382,37 +522,54 @@ class _CommunityStatsBanner extends StatelessWidget {
 }
 
 class _StatItem extends StatelessWidget {
-  const _StatItem({required this.label, required this.value});
+  const _StatItem({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
 
   final String label;
   final String value;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.22),
+          ),
         ),
-        child: Column(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
+            Icon(icon, color: Colors.white, size: 16),
+            const SizedBox(width: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    height: 1.05,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFFDBEAFE),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

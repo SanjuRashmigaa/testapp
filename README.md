@@ -65,7 +65,18 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - **Logout Page (`LogoutScreen`):** Dedicated sign-out confirmation page accessible from **Profile → Account → Log Out**, displaying active user info and local data privacy reassurance.
 - **Local Password Security (`SecurityUtils`):** Passwords are never stored in plaintext — each account generates a random 16-byte salt (`Random.secure()`) and stores an iteratively stretched SHA-256 hash verified with constant-time comparison.
 
-### 3. Community Help Feed (`FeedScreen`)
+### 3. Home Dashboard & 5-Tab Bottom Navigation (`HomeDashboardScreen`, `DashboardFeatureCard`)
+- Blue gradient welcome hero card with user greeting, `"Connect , Help , Support."` tagline, live `Open / Active / Resolved` counts, and **Ask Help** quick action.
+- **Five main functionality cards:**
+  1. **Browse Help Requests** (featured card with live open count)
+  2. **Post Request** (jumps to validated request form)
+  3. **Offer Help** (jumps to Requests filtered to open-only)
+  4. **My Activity** (Posted, Helping, and Saved summary count)
+  5. **Profile & Safety** (profile, theme, safety guidelines & logout)
+- **Needs Attention Nearby** preview displaying up to two high/urgent open requests.
+- Persistent **5-tab bottom navigation bar:** `Home`, `Requests`, `Post`, `Activity`, `Profile`.
+
+### 4. Community Help Feed (`FeedScreen`)
 - **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
 - **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
 - **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).

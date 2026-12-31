@@ -13,7 +13,7 @@ void main() {
     );
     await controller.initialize();
 
-    await tester.pumpWidget(HelpriaApp(controller: controller));
+    await tester.pumpWidget(HelpriaApp(controller: controller, showSplash: false));
     await tester.pumpAndSettle();
 
     expect(find.text('Helpria'), findsOneWidget);

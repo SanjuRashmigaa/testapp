@@ -82,10 +82,15 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).
 - **Rich Request Cards (`RequestCard`):** Shows category pill, urgency badge, status badge, neighborhood, timeframe, relative timestamp (`timeAgo`), offer count, bookmark toggle, and local safety flag indicator.
 
-### 2. Create & Edit Request (`CreateRequestScreen`)
-- Full validated form supporting both **new posts** and **editing** existing requests owned by the user.
-- Inputs for title (5–80 chars), category chips, urgency segmented selector, description (15–600 chars), neighborhood, preferred timeframe, and optional drop-off/contact note.
-- Inline **Privacy Tip** reminding users not to post OTPs, IDs, or sensitive access details.
+### 5. Create & Edit Request (`CreateRequestScreen`)
+- Full validated help request form supporting both **new posts** and **editing** existing requests owned by the user.
+- Explicit inputs for all five core fields:
+  - **Title** (5–80 chars)
+  - **Description** (15–600 chars)
+  - **Category** (synchronized dropdown menu + quick choice chips across all 7 categories)
+  - **Location** (neighborhood/street area with a one-tap **My area** autofill button)
+  - **Urgency Level** (`Low`, `Medium`, `High`, `Urgent` segmented selector with color-coded response priority hint)
+- Optional **Preferred timeframe** and **meeting/drop-off note**, plus a live **Preview request card** toggle and inline **Privacy Tip**.
 
 ### 3. Request Detail, Offers & Status Timeline (`RequestDetailScreen`)
 - Full description, neighborhood, timeframe, optional contact note, and requester metadata.

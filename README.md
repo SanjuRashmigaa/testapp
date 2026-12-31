@@ -115,7 +115,12 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Dedicated page accessible from **Activity** and **Profile → My Offers** displaying every help offer submitted by the current user.
 - Includes live summary counters (`Total`, `Pending`, `Accepted`, `Done`), status filter chips (`All`, `Offered`, `Accepted`, `Declined`, `Completed`, `Withdrawn`), inline **Withdraw**, and tap-to-open request details.
 
-### 9. Profile, Preferences & Safety (`ProfileScreen`)
+### 9. Private Messaging (`PrivateChatScreen`)
+- Private coordination chat strictly restricted to the **requester** and the **accepted volunteer** (`OfferStatus.accepted` / `completed`).
+- Accessible from **Request Details** (accepted offer card) and **My Offers** (`Message` button).
+- Includes a privacy reminder banner, distinct blue/white chat bubbles, character limit (`500` chars), and cascade cleanup when a request is deleted.
+
+### 10. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
 - Personal activity counters (`Posted`, `Helping`, `Saved`).
 - Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.
@@ -222,6 +227,7 @@ flowchart LR
 |---|---|---|
 | `helpria_requests_v1` | JSON Array string | All local community help requests |
 | `helpria_offers_v1` | JSON Array string | All neighbor offers linked to `requestId` |
+| `helpria_messages_v1` | JSON Array string | Private messages scoped to `offerId` (requester & accepted volunteer only) |
 | `helpria_bookmarks_v1` | `List<String>` | IDs of bookmarked/saved requests |
 | `helpria_flags_v1` | JSON Array string | Local safety flags submitted for requests |
 | `helpria_profile_v1` | JSON Object string | Local user profile & volunteer skills |

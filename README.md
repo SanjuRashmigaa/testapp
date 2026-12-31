@@ -55,7 +55,11 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 
 ## Implemented Features
 
-### 1. Community Help Feed (`FeedScreen`)
+### 1. Splash Screen & Branding (`SplashScreen`, `HelpriaLogo`)
+- Animated blue/white/light-grey splash screen featuring the custom **HelpriaLogo** emblem, **Helpria** wordmark, and exact tagline **`"Connect , Help , Support."`**.
+- Matches the native Android launch background (`launch_background.xml`) with a smooth fade/scale transition directly into the main feed once local data initializes.
+
+### 2. Community Help Feed (`FeedScreen`)
 - **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
 - **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
 - **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).
@@ -91,7 +95,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Unit tests for model JSON serialization & fallback parsing (`test/models_test.dart`).
 - Unit tests for form input validators (`test/validators_test.dart`).
 - Unit tests for controller state transitions, offers, bookmarks, flags, and filters (`test/controller_test.dart`).
-- Widget test verifying app shell rendering and bottom-bar tab navigation (`test/widget_test.dart`).
+- Widget tests verifying the splash screen logo, tagline, and transition (`test/splash_screen_test.dart`) plus main shell navigation (`test/widget_test.dart`).
 - Verified with **Flutter 3.50.4 / Dart 3.14.4**: `flutter analyze` → `No issues found!`, `flutter test` → `13/13 All tests passed!`.
 
 ---

@@ -1,0 +1,403 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/constants.dart';
+import '../models/help_request.dart';
+import '../providers/helpria_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/dashboard_feature_card.dart';
+import '../widgets/helpria_logo.dart';
+import '../widgets/request_card.dart';
+import '../widgets/section_header.dart';
+import 'request_detail_screen.dart';
+
+class HomeDashboardScreen extends StatelessWidget {
+  const HomeDashboardScreen({
+    super.key,
+    required this.controller,
+    required this.onBrowseRequests,
+    required this.onPostRequest,
+    required this.onOfferHelp,
+    required this.onOpenActivity,
+    required this.onOpenProfile,
+  });
+
+  final HelpriaController controller;
+  final VoidCallback onBrowseRequests;
+  final VoidCallback onPostRequest;
+  final VoidCallback onOfferHelp;
+  final VoidCallback onOpenActivity;
+  final VoidCallback onOpenProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final profile = controller.profile;
+
+    final urgentRequests = controller.requests
+        .where(
+          (r) =>
+              r.status == RequestStatus.open &&
+              (r.urgency == HelpUrgency.urgent ||
+                  r.urgency == HelpUrgency.high),
+        )
+        .take(2)
+        .toList();
+
+    final firstName = profile.displayName.trim().split(' ').first;
+    final activityTotal =
+        controller.myRequests.length + controller.helpingRequests.length;
+
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(68),
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  const HelpriaLogo(size: 40, showShadow: false),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppConstants.appName,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            height: 1.05,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_rounded,
+                              size: 12.5,
+                              color: colors.primary,
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                profile.neighborhood,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Search requests',
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: onBrowseRequests,
+                    icon: const Icon(Icons.search_rounded, size: 21),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          _DashboardHeroCard(
+            firstName: firstName.isEmpty ? 'Neighbor' : firstName,
+            openCount: controller.openCount,
+            inProgressCount: controller.inProgressCount,
+            resolvedCount: controller.resolvedCount,
+            onQuickPost: onPostRequest,
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(
+            title: 'Quick Actions',
+            subtitle: 'Five core ways to connect and support your community',
+          ),
+          const SizedBox(height: 12),
+
+          // Card 1: Featured full-width card — Browse Help Requests
+          DashboardFeatureCard(
+            icon: Icons.explore_rounded,
+            title: 'Browse Help Requests',
+            subtitle:
+                'Discover nearby requests for groceries, medicine, rides, repairs, and tutoring.',
+            badgeText: '${controller.openCount} Open',
+            accentColor: AppColors.primaryBlue,
+            onTap: onBrowseRequests,
+          ),
+          const SizedBox(height: 10),
+
+          // Cards 2 & 3: Post Request + Offer to Help
+          Row(
+            children: [
+              Expanded(
+                child: DashboardFeatureCard(
+                  compact: true,
+                  icon: Icons.add_circle_rounded,
+                  title: 'Post Request',
+                  subtitle: 'Ask nearby neighbors for help.',
+                  accentColor: AppColors.royalBlue,
+                  onTap: onPostRequest,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DashboardFeatureCard(
+                  compact: true,
+                  icon: Icons.handshake_rounded,
+                  title: 'Offer Help',
+                  subtitle: 'Jump straight to open needs.',
+                  badgeText: '${controller.openCount}',
+                  accentColor: AppColors.successGreen,
+                  onTap: onOfferHelp,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Cards 4 & 5: My Activity + Profile & Safety
+          Row(
+            children: [
+              Expanded(
+                child: DashboardFeatureCard(
+                  compact: true,
+                  icon: Icons.volunteer_activism_rounded,
+                  title: 'My Activity',
+                  subtitle: 'Posted, helping & saved lists.',
+                  badgeText: activityTotal > 0 ? '$activityTotal' : null,
+                  accentColor: AppColors.warningAmber,
+                  onTap: onOpenActivity,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DashboardFeatureCard(
+                  compact: true,
+                  icon: Icons.shield_rounded,
+                  title: 'Profile & Safety',
+                  subtitle: 'Edit profile, theme & safety tips.',
+                  accentColor: const Color(0xFF475569),
+                  onTap: onOpenProfile,
+                ),
+              ),
+            ],
+          ),
+
+          if (urgentRequests.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            SectionHeader(
+              title: 'Needs Attention Nearby',
+              subtitle: 'High & urgent open community requests',
+              trailing: TextButton(
+                onPressed: onOfferHelp,
+                child: const Text(
+                  'See all',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...urgentRequests.map(
+              (req) => RequestCard(
+                request: req,
+                offerCount: controller.offersForRequest(req.id).length,
+                isBookmarked: controller.isBookmarked(req.id),
+                isFlagged: controller.isFlagged(req.id),
+                onBookmarkToggle: () => controller.toggleBookmark(req.id),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RequestDetailScreen(
+                        requestId: req.id,
+                        controller: controller,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardHeroCard extends StatelessWidget {
+  const _DashboardHeroCard({
+    required this.firstName,
+    required this.openCount,
+    required this.inProgressCount,
+    required this.resolvedCount,
+    required this.onQuickPost,
+  });
+
+  final String firstName;
+  final int openCount;
+  final int inProgressCount;
+  final int resolvedCount;
+  final VoidCallback onQuickPost;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1E3A8A), AppColors.royalBlue, AppColors.skyBlue],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x331D4ED8),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+            top: -36,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hello, $firstName 👋',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          const Text(
+                            AppConstants.appTagline,
+                            style: TextStyle(
+                              color: Color(0xFFDBEAFE),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryBlue,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: onQuickPost,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Ask Help'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _HeroStat(label: 'Open', value: '$openCount'),
+                    const SizedBox(width: 8),
+                    _HeroStat(label: 'Active', value: '$inProgressCount'),
+                    const SizedBox(width: 8),
+                    _HeroStat(label: 'Resolved', value: '$resolvedCount'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                height: 1.05,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFFDBEAFE),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

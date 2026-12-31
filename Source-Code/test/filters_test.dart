@@ -104,9 +104,12 @@ void main() {
 
     // Scroll inside the filter sheet to view Urgency Level and Request Status
     final sheetList = find.byKey(const Key('filter-sheet-list'));
-    await tester.drag(sheetList, const Offset(0, -320));
+    await tester.drag(sheetList, const Offset(0, -350));
     await tester.pumpAndSettle();
     expect(find.text('Urgency Level'), findsOneWidget);
+
+    await tester.drag(sheetList, const Offset(0, -250));
+    await tester.pumpAndSettle();
     expect(find.text('Request Status'), findsOneWidget);
 
     // Apply Urgency = Urgent and close sheet

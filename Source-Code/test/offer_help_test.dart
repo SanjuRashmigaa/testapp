@@ -37,11 +37,14 @@ void main() {
       (r) => !controller.isOwnedByMe(r) && r.status == RequestStatus.open,
     );
 
+    final feedScroll = find.byType(CustomScrollView).first;
+    await tester.drag(feedScroll, const Offset(0, -260));
+    await tester.pumpAndSettle();
+
     final offerButtons = find.widgetWithText(FilledButton, 'Offer Help');
     expect(offerButtons, findsWidgets);
 
     // Tap Offer Help directly on the card
-    await tester.ensureVisible(offerButtons.first);
     await tester.tap(offerButtons.first);
     await tester.pumpAndSettle();
 

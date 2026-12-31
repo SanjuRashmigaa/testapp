@@ -101,7 +101,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 | Category | Technology / Package | Version / Purpose |
 |---|---|---|
 | **Framework & Language** | Flutter / Dart | `sdk: '>=3.4.0 <4.0.0'` |
-| **UI Design System** | Material 3 (`package:material_ui/material_ui.dart` `^1.14.0`) | Seed palette `#0F766E` (teal) & `#D97706` (amber), light & dark themes |
+| **UI Design System** | Material 3 (`package:material_ui/material_ui.dart` `^1.14.0`) | Modern blue (`#1D4ED8` / `#2563EB`), white (`#FFFFFF`), and light grey (`#F3F4F6`) palette with dark mode |
 | **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`) |
 | **Local Storage** | `shared_preferences` | `^2.3.3` (resolved `2.5.6`) — persistent JSON storage on device |
 | **Linting / Static Analysis** | `flutter_lints` | `^6.0.0` via `analysis_options.yaml` |

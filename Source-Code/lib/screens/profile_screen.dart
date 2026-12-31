@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../models/user_profile.dart';
 import '../providers/helpria_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -31,25 +32,45 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF1E40AF), AppColors.royalBlue],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: colors.primaryContainer,
-                        child: Text(
-                          profile.displayName.isNotEmpty
-                              ? profile.displayName[0].toUpperCase()
-                              : 'N',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: colors.onPrimaryContainer,
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: CircleAvatar(
+                          radius: 26,
+                          backgroundColor: AppColors.blueTint,
+                          child: Text(
+                            profile.displayName.isNotEmpty
+                                ? profile.displayName[0].toUpperCase()
+                                : 'N',
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryBlue,
+                            ),
                           ),
                         ),
                       ),
@@ -62,21 +83,22 @@ class ProfileScreen extends StatelessWidget {
                               profile.displayName,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w800,
+                                color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 15,
-                                  color: colors.primary,
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  size: 14,
+                                  color: Color(0xFFDBEAFE),
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
                                   profile.neighborhood,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
+                                    color: const Color(0xFFDBEAFE),
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -87,54 +109,73 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (profile.bio.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      profile.bio,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  if (profile.skills.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: profile.skills
-                          .map(
-                            (skill) => Chip(
-                              label: Text(
-                                skill,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _MiniStat(
-                        label: 'Posted',
-                        value: '${controller.myRequests.length}',
-                      ),
-                      const SizedBox(width: 8),
-                      _MiniStat(
-                        label: 'Helping',
-                        value: '${controller.helpingRequests.length}',
-                      ),
-                      const SizedBox(width: 8),
-                      _MiniStat(
-                        label: 'Saved',
-                        value: '${controller.savedRequests.length}',
+                      if (profile.bio.isNotEmpty) ...[
+                        Text(
+                          profile.bio,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (profile.skills.isNotEmpty) ...[
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: profile.skills
+                              .map(
+                                (skill) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    skill,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      Row(
+                        children: [
+                          _MiniStat(
+                            label: 'Posted',
+                            value: '${controller.myRequests.length}',
+                          ),
+                          const SizedBox(width: 8),
+                          _MiniStat(
+                            label: 'Helping',
+                            value: '${controller.helpingRequests.length}',
+                          ),
+                          const SizedBox(width: 8),
+                          _MiniStat(
+                            label: 'Saved',
+                            value: '${controller.savedRequests.length}',
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
@@ -532,12 +573,22 @@ class _SafetyTipRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: colors.primary),
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 16, color: colors.primary),
+        ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 13, height: 1.35),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 13, height: 1.35),
+            ),
           ),
         ),
       ],

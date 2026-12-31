@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants.dart';
+import '../models/help_request.dart';
 import '../models/user_profile.dart';
 import '../providers/helpria_controller.dart';
 import '../services/auth_service.dart';
 import '../services/firebase_config.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../utils/validators.dart';
+import '../widgets/status_badges.dart';
+import '../widgets/user_avatar.dart';
 import 'logout_screen.dart';
 import 'my_offers_screen.dart';
 import 'notifications_screen.dart';
+import 'request_detail_screen.dart';
 import 'request_tracking_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -64,26 +69,11 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: CircleAvatar(
-                          radius: 26,
-                          backgroundColor: AppColors.blueTint,
-                          child: Text(
-                            profile.displayName.isNotEmpty
-                                ? profile.displayName[0].toUpperCase()
-                                : 'N',
-                            style: const TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                        ),
+                      UserAvatar(
+                        key: const Key('profile-avatar'),
+                        profile: profile,
+                        radius: 30,
+                        onEditTap: () => _showEditProfileSheet(context, profile),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -198,6 +188,38 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Text(
+                'My Request History',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.primary,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          RequestTrackingScreen(controller: controller),
+                    ),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('View all'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _ProfileRequestHistoryCard(
+            requests: controller.myRequests,
+            controller: controller,
           ),
           const SizedBox(height: 14),
           Card(
@@ -549,6 +571,9 @@ class ProfileScreen extends StatelessWidget {
     final nameController = TextEditingController(text: profile.displayName);
     final areaController = TextEditingController(text: profile.neighborhood);
     final bioController = TextEditingController(text: profile.bio);
+    final photoUrlController =
+        TextEditingController(text: profile.photoUrl ?? '');
+    var selectedPreset = profile.avatarPresetId;
     final selectedSkills = Set<String>.from(profile.skills);
 
     showModalBottomSheet<void>(
@@ -577,9 +602,68 @@ class ProfileScreen extends StatelessWidget {
                         ),
                   ),
                   const SizedBox(height: 14),
+                  Center(
+                    child: UserAvatar(
+                      profile: profile.copyWith(
+                        displayName: nameController.text.trim().isNotEmpty
+                            ? nameController.text.trim()
+                            : profile.displayName,
+                        avatarPresetId: selectedPreset,
+                        photoUrl: photoUrlController.text.trim(),
+                      ),
+                      radius: 34,
+                      showBorder: false,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Choose profile picture',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: AvatarPreset.all.map((preset) {
+                      final isSelected = selectedPreset == preset.id;
+                      return ChoiceChip(
+                        key: Key('avatar-preset-${preset.id}'),
+                        avatar: Icon(
+                          preset.icon,
+                          size: 16,
+                          color: isSelected
+                              ? Colors.white
+                              : AppColors.primaryBlue,
+                        ),
+                        label: Text(
+                          preset.label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: isSelected,
+                        onSelected: (_) {
+                          setSheetState(() => selectedPreset = preset.id);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
+                    key: const Key('edit-profile-photo-url'),
+                    controller: photoUrlController,
+                    validator: Validators.validatePhotoUrl,
+                    onChanged: (_) => setSheetState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Profile picture URL (optional)',
+                      hintText: 'https://example.com/photo.jpg',
+                      prefixIcon: Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('edit-profile-name'),
                     controller: nameController,
                     validator: Validators.validateDisplayName,
+                    onChanged: (_) => setSheetState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Display name',
                       prefixIcon: Icon(Icons.person_outline_rounded),
@@ -587,10 +671,11 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    key: const Key('edit-profile-location'),
                     controller: areaController,
                     validator: Validators.validateNeighborhood,
                     decoration: const InputDecoration(
-                      labelText: 'Neighborhood',
+                      labelText: 'Location / Neighborhood',
                       prefixIcon: Icon(Icons.location_on_outlined),
                     ),
                   ),
@@ -634,12 +719,16 @@ class ProfileScreen extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () async {
                       if (!formKey.currentState!.validate()) return;
+                      final trimmedPhoto = photoUrlController.text.trim();
                       await controller.updateProfile(
                         profile.copyWith(
                           displayName: nameController.text.trim(),
                           neighborhood: areaController.text.trim(),
                           bio: bioController.text.trim(),
                           skills: selectedSkills.toList(),
+                          avatarPresetId: selectedPreset,
+                          photoUrl: trimmedPhoto.isEmpty ? null : trimmedPhoto,
+                          clearPhotoUrl: trimmedPhoto.isEmpty,
                         ),
                       );
                       if (sheetContext.mounted) {
@@ -755,6 +844,123 @@ class _MiniStat extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileRequestHistoryCard extends StatelessWidget {
+  const _ProfileRequestHistoryCard({
+    required this.requests,
+    required this.controller,
+  });
+
+  final List<HelpRequest> requests;
+  final HelpriaController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    if (requests.isEmpty) {
+      return Card(
+        key: const Key('profile-request-history-empty'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.history_rounded,
+                  color: colors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'No requests posted yet. Your submitted help requests and their statuses will appear here.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final preview = requests.take(3).toList();
+    return Card(
+      key: const Key('profile-request-history-list'),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < preview.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  preview[i].category.icon,
+                  color: colors.primary,
+                  size: 18,
+                ),
+              ),
+              title: Text(
+                preview[i].title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                '${preview[i].neighborhood} • ${Formatters.timeAgo(preview[i].createdAt)}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              trailing: StatusBadge(status: preview[i].status),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RequestDetailScreen(
+                      requestId: preview[i].id,
+                      controller: controller,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+          if (requests.length > 3) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                '+${requests.length - 3} more in full request history',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

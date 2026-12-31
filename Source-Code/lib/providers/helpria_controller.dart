@@ -22,8 +22,10 @@ class HelpriaController extends ChangeNotifier {
   AppSettings _settings = const AppSettings();
 
   String _searchQuery = '';
+  String? _selectedLocation;
   HelpCategory? _selectedCategory;
   HelpUrgency? _selectedUrgency;
+  RequestStatus? _selectedStatus;
   bool _openOnly = false;
 
   bool get isLoading => _isLoading;
@@ -35,9 +37,30 @@ class HelpriaController extends ChangeNotifier {
   AppSettings get settings => _settings;
 
   String get searchQuery => _searchQuery;
+  String? get selectedLocation => _selectedLocation;
   HelpCategory? get selectedCategory => _selectedCategory;
   HelpUrgency? get selectedUrgency => _selectedUrgency;
+  RequestStatus? get selectedStatus => _selectedStatus;
   bool get openOnly => _openOnly;
+
+  List<String> get availableLocations {
+    final set = _requests
+        .where((r) => r.status != RequestStatus.draft)
+        .map((r) => r.neighborhood.trim())
+        .where((n) => n.isNotEmpty)
+        .toSet();
+    return set.toList()..sort();
+  }
+
+  int get activeFilterCount {
+    var count = 0;
+    if (_selectedLocation != null) count++;
+    if (_selectedCategory != null) count++;
+    if (_selectedUrgency != null) count++;
+    if (_selectedStatus != null) count++;
+    if (_openOnly && _selectedStatus == null) count++;
+    return count;
+  }
 
   int get openCount =>
       _requests.where((r) => r.status == RequestStatus.open).length;
@@ -87,10 +110,17 @@ class HelpriaController extends ChangeNotifier {
           req.neighborhood.toLowerCase() != _profile.neighborhood.toLowerCase()) {
         return false;
       }
+      if (_selectedLocation != null &&
+          req.neighborhood.toLowerCase() != _selectedLocation!.toLowerCase()) {
+        return false;
+      }
       if (_selectedCategory != null && req.category != _selectedCategory) {
         return false;
       }
       if (_selectedUrgency != null && req.urgency != _selectedUrgency) {
+        return false;
+      }
+      if (_selectedStatus != null && req.status != _selectedStatus) {
         return false;
       }
       if (_openOnly && req.status != RequestStatus.open) {
@@ -151,6 +181,11 @@ class HelpriaController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLocationFilter(String? location) {
+    _selectedLocation = location;
+    notifyListeners();
+  }
+
   void setCategoryFilter(HelpCategory? category) {
     _selectedCategory = category;
     notifyListeners();
@@ -161,15 +196,28 @@ class HelpriaController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setStatusFilter(RequestStatus? status) {
+    _selectedStatus = status;
+    if (status != null) {
+      _openOnly = status == RequestStatus.open;
+    } else {
+      _openOnly = false;
+    }
+    notifyListeners();
+  }
+
   void setOpenOnly(bool value) {
     _openOnly = value;
+    _selectedStatus = value ? RequestStatus.open : null;
     notifyListeners();
   }
 
   void clearFilters() {
     _searchQuery = '';
+    _selectedLocation = null;
     _selectedCategory = null;
     _selectedUrgency = null;
+    _selectedStatus = null;
     _openOnly = false;
     notifyListeners();
   }

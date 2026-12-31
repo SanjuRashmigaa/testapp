@@ -23,7 +23,7 @@ enum HelpCategory {
 }
 
 enum HelpUrgency {
-  low('Low', Color(0xFF0F766E)),
+  low('Low', Color(0xFF64748B)),
   medium('Medium', Color(0xFF2563EB)),
   high('High', Color(0xFFD97706)),
   urgent('Urgent', Color(0xFFDC2626));
@@ -42,10 +42,10 @@ enum HelpUrgency {
 }
 
 enum RequestStatus {
-  open('Open', Color(0xFF0F766E)),
+  open('Open', Color(0xFF1D4ED8)),
   inProgress('In Progress', Color(0xFFD97706)),
-  resolved('Resolved', Color(0xFF15803D)),
-  cancelled('Cancelled', Color(0xFF6B7280));
+  resolved('Resolved', Color(0xFF16A34A)),
+  cancelled('Cancelled', Color(0xFF64748B));
 
   const RequestStatus(this.label, this.color);
 

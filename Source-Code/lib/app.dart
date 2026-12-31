@@ -5,20 +5,26 @@ import 'providers/helpria_controller.dart';
 import 'screens/activity_screen.dart';
 import 'screens/create_request_screen.dart';
 import 'screens/feed_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
 
 class HelpriaApp extends StatefulWidget {
   const HelpriaApp({
     super.key,
     this.controller,
+    this.authService,
     this.showSplash = true,
+    this.requireAuth = true,
     this.splashDuration = const Duration(milliseconds: 2200),
   });
 
   final HelpriaController? controller;
+  final AuthService? authService;
   final bool showSplash;
+  final bool requireAuth;
   final Duration splashDuration;
 
   @override
@@ -27,7 +33,9 @@ class HelpriaApp extends StatefulWidget {
 
 class _HelpriaAppState extends State<HelpriaApp> {
   late final HelpriaController _controller;
+  late final AuthService _authService;
   late final bool _ownsController;
+  late final bool _ownsAuthService;
   late bool _splashDone;
   int _selectedIndex = 0;
 
@@ -35,10 +43,16 @@ class _HelpriaAppState extends State<HelpriaApp> {
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
+    _ownsAuthService = widget.authService == null;
     _controller = widget.controller ?? HelpriaController();
+    _authService = widget.authService ?? AuthService();
     _splashDone = !widget.showSplash;
+
     if (_ownsController) {
       _controller.initialize();
+    }
+    if (_ownsAuthService) {
+      _authService.initialize();
     }
   }
 
@@ -47,6 +61,9 @@ class _HelpriaAppState extends State<HelpriaApp> {
     if (_ownsController) {
       _controller.dispose();
     }
+    if (_ownsAuthService) {
+      _authService.dispose();
+    }
     super.dispose();
   }
 
@@ -54,28 +71,111 @@ class _HelpriaAppState extends State<HelpriaApp> {
     setState(() => _selectedIndex = index);
   }
 
+  void _syncProfileFromAccount() {
+    final account = _authService.currentAccount;
+    if (account == null) return;
+    _controller.updateProfile(
+      _controller.profile.copyWith(
+        displayName: account.fullName,
+        neighborhood: account.neighborhood,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _controller,
+      listenable: Listenable.merge([_controller, _authService]),
       builder: (context, _) {
-        final destinations = <Widget>[
-          FeedScreen(
-            controller: _controller,
-            onCreateTap: () => _goToTab(1),
-          ),
-          CreateRequestScreen(
-            controller: _controller,
-            onSaved: () => _goToTab(0),
-          ),
-          ActivityScreen(
-            controller: _controller,
-            onCreateTap: () => _goToTab(1),
-          ),
-          ProfileScreen(controller: _controller),
-        ];
+        final ready = _splashDone &&
+            !_controller.isLoading &&
+            (!widget.requireAuth || _authService.isInitialized);
 
-        final showMainShell = _splashDone && !_controller.isLoading;
+        final needsAuth = widget.requireAuth && !_authService.isAuthenticated;
+
+        Widget currentScreen;
+        if (!ready) {
+          currentScreen = SplashScreen(
+            key: const ValueKey('helpria-splash'),
+            duration: widget.splashDuration,
+            onFinished: () {
+              if (mounted) {
+                setState(() => _splashDone = true);
+              }
+            },
+          );
+        } else if (needsAuth) {
+          currentScreen = LoginScreen(
+            key: const ValueKey('helpria-login'),
+            authService: _authService,
+            onAuthenticated: () {
+              _syncProfileFromAccount();
+              setState(() => _selectedIndex = 0);
+            },
+          );
+        } else {
+          final destinations = <Widget>[
+            FeedScreen(
+              controller: _controller,
+              onCreateTap: () => _goToTab(1),
+            ),
+            CreateRequestScreen(
+              controller: _controller,
+              onSaved: () => _goToTab(0),
+            ),
+            ActivityScreen(
+              controller: _controller,
+              onCreateTap: () => _goToTab(1),
+            ),
+            ProfileScreen(
+              controller: _controller,
+              authService: widget.requireAuth ? _authService : null,
+            ),
+          ];
+
+          currentScreen = Scaffold(
+            key: const ValueKey('helpria-shell'),
+            body: IndexedStack(
+              index: _selectedIndex,
+              children: destinations,
+            ),
+            bottomNavigationBar: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+              child: NavigationBar(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _goToTab,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.explore_outlined),
+                    selectedIcon: Icon(Icons.explore_rounded),
+                    label: 'Feed',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.add_circle_outline_rounded),
+                    selectedIcon: Icon(Icons.add_circle_rounded),
+                    label: 'Post',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.volunteer_activism_outlined),
+                    selectedIcon: Icon(Icons.volunteer_activism_rounded),
+                    label: 'Activity',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline_rounded),
+                    selectedIcon: Icon(Icons.person_rounded),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
 
         return MaterialApp(
           title: AppConstants.appName,
@@ -84,61 +184,10 @@ class _HelpriaAppState extends State<HelpriaApp> {
           darkTheme: AppTheme.dark,
           themeMode: _controller.settings.themeMode,
           home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 380),
+            duration: const Duration(milliseconds: 350),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
-            child: !showMainShell
-                ? SplashScreen(
-                    key: const ValueKey('helpria-splash'),
-                    duration: widget.splashDuration,
-                    onFinished: () {
-                      if (mounted) {
-                        setState(() => _splashDone = true);
-                      }
-                    },
-                  )
-                : Scaffold(
-                    key: const ValueKey('helpria-shell'),
-                    body: IndexedStack(
-                      index: _selectedIndex,
-                      children: destinations,
-                    ),
-                    bottomNavigationBar: Container(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        ),
-                      ),
-                      child: NavigationBar(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: _goToTab,
-                        destinations: const [
-                          NavigationDestination(
-                            icon: Icon(Icons.explore_outlined),
-                            selectedIcon: Icon(Icons.explore_rounded),
-                            label: 'Feed',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.add_circle_outline_rounded),
-                            selectedIcon: Icon(Icons.add_circle_rounded),
-                            label: 'Post',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.volunteer_activism_outlined),
-                            selectedIcon: Icon(Icons.volunteer_activism_rounded),
-                            label: 'Activity',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.person_outline_rounded),
-                            selectedIcon: Icon(Icons.person_rounded),
-                            label: 'Profile',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+            child: currentScreen,
           ),
         );
       },

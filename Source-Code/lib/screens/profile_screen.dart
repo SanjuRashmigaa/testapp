@@ -3,13 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../models/user_profile.dart';
 import '../providers/helpria_controller.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
+import 'logout_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.controller});
+  const ProfileScreen({
+    super.key,
+    required this.controller,
+    this.authService,
+  });
 
   final HelpriaController controller;
+  final AuthService? authService;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +111,16 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            if (authService?.currentAccount != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                authService!.currentAccount!.email,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: Colors.white70,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -331,6 +348,43 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (authService != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Account',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.primary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.logout_rounded, color: colors.error),
+                title: Text(
+                  'Log Out',
+                  style: TextStyle(
+                    color: colors.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  authService!.currentAccount?.email ?? 'Sign out of this device',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LogoutScreen(
+                        authService: authService!,
+                        onLoggedOut: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Center(
             child: Text(

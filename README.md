@@ -87,11 +87,12 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - **Community Safety Guidelines** card.
 - **Reset Demo Data** and **Clear All Local Posts** controls with confirmation dialogs.
 
-### 6. Automated Tests
+### 6. Automated Tests & Verification
 - Unit tests for model JSON serialization & fallback parsing (`test/models_test.dart`).
 - Unit tests for form input validators (`test/validators_test.dart`).
 - Unit tests for controller state transitions, offers, bookmarks, flags, and filters (`test/controller_test.dart`).
 - Widget test verifying app shell rendering and bottom-bar tab navigation (`test/widget_test.dart`).
+- Verified with **Flutter 3.50.4 / Dart 3.14.4**: `flutter analyze` → `No issues found!`, `flutter test` → `13/13 All tests passed!`.
 
 ---
 
@@ -100,10 +101,10 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 | Category | Technology / Package | Version / Purpose |
 |---|---|---|
 | **Framework & Language** | Flutter / Dart | `sdk: '>=3.4.0 <4.0.0'` |
-| **UI Design System** | Material 3 (`package:flutter/material.dart`) | Seed palette `#0F766E` (teal) & `#D97706` (amber), light & dark themes |
+| **UI Design System** | Material 3 (`package:material_ui/material_ui.dart` `^1.14.0`) | Seed palette `#0F766E` (teal) & `#D97706` (amber), light & dark themes |
 | **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`) |
-| **Local Storage** | `shared_preferences` | `^2.3.3` — persistent JSON storage on device |
-| **Linting / Static Analysis** | `flutter_lints` | `^5.0.0` via `analysis_options.yaml` |
+| **Local Storage** | `shared_preferences` | `^2.3.3` (resolved `2.5.6`) — persistent JSON storage on device |
+| **Linting / Static Analysis** | `flutter_lints` | `^6.0.0` via `analysis_options.yaml` |
 | **Testing** | `flutter_test` | Unit & widget testing with mocked `SharedPreferences` |
 | **Android Build** | Gradle 8.11.1, AGP 8.9.1, Kotlin 2.1.0 | Java 17 / `JVM_17`, `com.helpria.community` |
 | **Version Control** | Git & GitHub | `https://github.com/SanjuRashmigaa/testapp.git` |

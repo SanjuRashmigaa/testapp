@@ -1,0 +1,352 @@
+import 'package:flutter/material.dart';
+
+import '../models/app_settings.dart';
+import '../models/help_offer.dart';
+import '../models/help_request.dart';
+import '../models/user_profile.dart';
+import '../services/local_storage_service.dart';
+import '../services/seed_data.dart';
+
+class HelpriaController extends ChangeNotifier {
+  HelpriaController({LocalStorageService? storage})
+      : _storage = storage ?? LocalStorageService();
+
+  final LocalStorageService _storage;
+
+  bool _isLoading = true;
+  List<HelpRequest> _requests = [];
+  List<HelpOffer> _offers = [];
+  Set<String> _bookmarks = {};
+  List<RequestFlag> _flags = [];
+  UserProfile _profile = UserProfile.defaultProfile;
+  AppSettings _settings = const AppSettings();
+
+  String _searchQuery = '';
+  HelpCategory? _selectedCategory;
+  HelpUrgency? _selectedUrgency;
+  bool _openOnly = false;
+
+  bool get isLoading => _isLoading;
+  List<HelpRequest> get requests => List.unmodifiable(_requests);
+  List<HelpOffer> get offers => List.unmodifiable(_offers);
+  Set<String> get bookmarks => Set.unmodifiable(_bookmarks);
+  List<RequestFlag> get flags => List.unmodifiable(_flags);
+  UserProfile get profile => _profile;
+  AppSettings get settings => _settings;
+
+  String get searchQuery => _searchQuery;
+  HelpCategory? get selectedCategory => _selectedCategory;
+  HelpUrgency? get selectedUrgency => _selectedUrgency;
+  bool get openOnly => _openOnly;
+
+  int get openCount =>
+      _requests.where((r) => r.status == RequestStatus.open).length;
+  int get inProgressCount =>
+      _requests.where((r) => r.status == RequestStatus.inProgress).length;
+  int get resolvedCount =>
+      _requests.where((r) => r.status == RequestStatus.resolved).length;
+
+  Future<void> initialize() async {
+    _isLoading = true;
+    notifyListeners();
+
+    _requests = await _storage.loadRequests();
+    _offers = await _storage.loadOffers();
+    _bookmarks = await _storage.loadBookmarks();
+    _flags = await _storage.loadFlags();
+    _profile = await _storage.loadProfile();
+    _settings = await _storage.loadSettings();
+
+    _sortRequests();
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void _sortRequests() {
+    _requests.sort((a, b) {
+      // Active requests before resolved/cancelled.
+      final aClosed =
+          a.status == RequestStatus.resolved || a.status == RequestStatus.cancelled;
+      final bClosed =
+          b.status == RequestStatus.resolved || b.status == RequestStatus.cancelled;
+      if (aClosed != bClosed) return aClosed ? 1 : -1;
+
+      // Sort by newest first.
+      return b.createdAt.compareTo(a.createdAt);
+    });
+  }
+
+  List<HelpRequest> get filteredRequests {
+    final query = _searchQuery.trim().toLowerCase();
+    return _requests.where((req) {
+      if (_settings.neighborhoodOnly &&
+          req.neighborhood.toLowerCase() != _profile.neighborhood.toLowerCase()) {
+        return false;
+      }
+      if (_selectedCategory != null && req.category != _selectedCategory) {
+        return false;
+      }
+      if (_selectedUrgency != null && req.urgency != _selectedUrgency) {
+        return false;
+      }
+      if (_openOnly && req.status != RequestStatus.open) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final haystack =
+            '${req.title} ${req.description} ${req.neighborhood} ${req.category.label} ${req.requesterName}'
+                .toLowerCase();
+        if (!haystack.contains(query)) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  List<HelpRequest> get myRequests =>
+      _requests.where((r) => r.requesterId == _profile.id).toList();
+
+  List<HelpRequest> get helpingRequests {
+    final offeredIds = _offers
+        .where((o) =>
+            o.helperId == _profile.id && o.status != OfferStatus.withdrawn)
+        .map((o) => o.requestId)
+        .toSet();
+    return _requests.where((r) => offeredIds.contains(r.id)).toList();
+  }
+
+  List<HelpRequest> get savedRequests =>
+      _requests.where((r) => _bookmarks.contains(r.id)).toList();
+
+  List<HelpOffer> offersForRequest(String requestId) =>
+      _offers.where((o) => o.requestId == requestId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  bool isBookmarked(String requestId) => _bookmarks.contains(requestId);
+
+  bool isFlagged(String requestId) =>
+      _flags.any((f) => f.requestId == requestId);
+
+  bool isOwnedByMe(HelpRequest request) => request.requesterId == _profile.id;
+
+  bool hasActiveOfferFromMe(String requestId) => _offers.any(
+        (o) =>
+            o.requestId == requestId &&
+            o.helperId == _profile.id &&
+            o.status != OfferStatus.withdrawn,
+      );
+
+  HelpRequest? findRequestById(String id) {
+    for (final req in _requests) {
+      if (req.id == id) return req;
+    }
+    return null;
+  }
+
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setCategoryFilter(HelpCategory? category) {
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void setUrgencyFilter(HelpUrgency? urgency) {
+    _selectedUrgency = urgency;
+    notifyListeners();
+  }
+
+  void setOpenOnly(bool value) {
+    _openOnly = value;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _searchQuery = '';
+    _selectedCategory = null;
+    _selectedUrgency = null;
+    _openOnly = false;
+    notifyListeners();
+  }
+
+  Future<HelpRequest> createRequest({
+    required String title,
+    required String description,
+    required HelpCategory category,
+    required HelpUrgency urgency,
+    required String neighborhood,
+    required String timeframe,
+    String? contactNote,
+  }) async {
+    final now = DateTime.now();
+    final request = HelpRequest(
+      id: 'req-${now.microsecondsSinceEpoch}',
+      title: title.trim(),
+      description: description.trim(),
+      category: category,
+      urgency: urgency,
+      status: RequestStatus.open,
+      neighborhood: neighborhood.trim(),
+      timeframe: timeframe.trim(),
+      requesterId: _profile.id,
+      requesterName: _profile.displayName,
+      createdAt: now,
+      contactNote: contactNote?.trim().isEmpty == true ? null : contactNote?.trim(),
+    );
+
+    _requests = [request, ..._requests];
+    _sortRequests();
+    await _storage.saveRequests(_requests);
+    notifyListeners();
+    return request;
+  }
+
+  Future<void> updateRequest(HelpRequest updated) async {
+    final index = _requests.indexWhere((r) => r.id == updated.id);
+    if (index == -1) return;
+
+    final next = List<HelpRequest>.from(_requests);
+    next[index] = updated.copyWith(updatedAt: DateTime.now());
+    _requests = next;
+    _sortRequests();
+    await _storage.saveRequests(_requests);
+    notifyListeners();
+  }
+
+  Future<void> updateRequestStatus(String requestId, RequestStatus status) async {
+    final existing = findRequestById(requestId);
+    if (existing == null) return;
+    await updateRequest(existing.copyWith(status: status));
+  }
+
+  Future<void> deleteRequest(String requestId) async {
+    _requests = _requests.where((r) => r.id != requestId).toList();
+    _offers = _offers.where((o) => o.requestId != requestId).toList();
+    _bookmarks.remove(requestId);
+    _flags = _flags.where((f) => f.requestId != requestId).toList();
+
+    await _storage.saveRequests(_requests);
+    await _storage.saveOffers(_offers);
+    await _storage.saveBookmarks(_bookmarks);
+    await _storage.saveFlags(_flags);
+    notifyListeners();
+  }
+
+  Future<HelpOffer> submitOffer({
+    required String requestId,
+    required String message,
+  }) async {
+    final now = DateTime.now();
+    final offer = HelpOffer(
+      id: 'off-${now.microsecondsSinceEpoch}',
+      requestId: requestId,
+      helperId: _profile.id,
+      helperName: _profile.displayName,
+      message: message.trim(),
+      status: OfferStatus.offered,
+      createdAt: now,
+    );
+
+    _offers = [offer, ..._offers];
+    await _storage.saveOffers(_offers);
+
+    final req = findRequestById(requestId);
+    if (req != null && req.status == RequestStatus.open) {
+      await updateRequest(req.copyWith(status: RequestStatus.inProgress));
+    } else {
+      notifyListeners();
+    }
+    return offer;
+  }
+
+  Future<void> withdrawMyOffer(String requestId) async {
+    _offers = _offers.map((o) {
+      if (o.requestId == requestId &&
+          o.helperId == _profile.id &&
+          o.status != OfferStatus.withdrawn) {
+        return o.copyWith(status: OfferStatus.withdrawn);
+      }
+      return o;
+    }).toList();
+    await _storage.saveOffers(_offers);
+
+    final stillHasActiveOffers = _offers.any(
+      (o) => o.requestId == requestId && o.status != OfferStatus.withdrawn,
+    );
+    final req = findRequestById(requestId);
+    if (!stillHasActiveOffers &&
+        req != null &&
+        req.status == RequestStatus.inProgress) {
+      await updateRequest(req.copyWith(status: RequestStatus.open));
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleBookmark(String requestId) async {
+    if (_bookmarks.contains(requestId)) {
+      _bookmarks.remove(requestId);
+    } else {
+      _bookmarks.add(requestId);
+    }
+    await _storage.saveBookmarks(_bookmarks);
+    notifyListeners();
+  }
+
+  Future<void> flagRequest({
+    required String requestId,
+    required String reason,
+  }) async {
+    _flags = [
+      RequestFlag(
+        requestId: requestId,
+        reason: reason,
+        createdAt: DateTime.now(),
+      ),
+      ..._flags.where((f) => f.requestId != requestId),
+    ];
+    await _storage.saveFlags(_flags);
+    notifyListeners();
+  }
+
+  Future<void> updateProfile(UserProfile updated) async {
+    _profile = updated;
+    await _storage.saveProfile(_profile);
+    notifyListeners();
+  }
+
+  Future<void> updateSettings(AppSettings updated) async {
+    _settings = updated;
+    await _storage.saveSettings(_settings);
+    notifyListeners();
+  }
+
+  Future<void> resetDemoData() async {
+    _requests = SeedData.initialRequests();
+    _offers = SeedData.initialOffers();
+    _bookmarks = {};
+    _flags = [];
+    _profile = UserProfile.defaultProfile;
+    _settings = const AppSettings();
+    clearFilters();
+
+    await _storage.saveRequests(_requests);
+    await _storage.saveOffers(_offers);
+    await _storage.saveBookmarks(_bookmarks);
+    await _storage.saveFlags(_flags);
+    await _storage.saveProfile(_profile);
+    await _storage.saveSettings(_settings);
+    notifyListeners();
+  }
+
+  Future<void> clearAllLocalData() async {
+    await _storage.clearAll();
+    _requests = [];
+    _offers = [];
+    _bookmarks = {};
+    _flags = [];
+    clearFilters();
+    notifyListeners();
+  }
+}

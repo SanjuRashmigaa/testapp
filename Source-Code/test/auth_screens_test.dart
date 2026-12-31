@@ -34,6 +34,7 @@ void main() {
     expect(find.text('Please enter your email address.'), findsOneWidget);
     expect(find.text('Please enter your password.'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Create Account'));
     await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
 

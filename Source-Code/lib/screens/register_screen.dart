@@ -68,9 +68,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
       if (result.success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account created! Welcome to Helpria.')),
-        );
         widget.onRegistered();
       } else {
         setState(() => _errorMessage = result.errorMessage);
@@ -354,8 +351,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Already have an account?',

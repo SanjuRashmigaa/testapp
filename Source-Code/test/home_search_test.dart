@@ -62,8 +62,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No matching requests'), findsOneWidget);
 
+    await tester.drag(homeList, const Offset(0, -180));
+    await tester.pumpAndSettle();
     final clearAction = find.text('Clear search');
-    await tester.ensureVisible(clearAction);
     await tester.tap(clearAction);
     await tester.pumpAndSettle();
     expect(

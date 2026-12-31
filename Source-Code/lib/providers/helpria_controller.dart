@@ -151,6 +151,16 @@ class HelpriaController extends ChangeNotifier {
   List<HelpRequest> get savedRequests =>
       _requests.where((r) => _bookmarks.contains(r.id)).toList();
 
+  int get pendingOffersOnMyRequests => _offers.where((o) {
+        if (o.status != OfferStatus.offered) return false;
+        final req = findRequestById(o.requestId);
+        return req != null && isOwnedByMe(req);
+      }).length;
+
+  int pendingOfferCountForRequest(String requestId) => _offers
+      .where((o) => o.requestId == requestId && o.status == OfferStatus.offered)
+      .length;
+
   List<HelpOffer> offersForRequest(String requestId) =>
       _offers.where((o) => o.requestId == requestId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -356,7 +366,9 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveOffers(_offers);
 
     final stillHasActiveOffers = _offers.any(
-      (o) => o.requestId == requestId && o.status != OfferStatus.withdrawn,
+      (o) =>
+          o.requestId == requestId &&
+          (o.status == OfferStatus.offered || o.status == OfferStatus.accepted),
     );
     final req = findRequestById(requestId);
     if (!stillHasActiveOffers &&
@@ -366,6 +378,90 @@ class HelpriaController extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  /// Accepts a community member's offer (requester only) and marks request In Progress.
+  Future<bool> acceptOffer({
+    required String requestId,
+    required String offerId,
+  }) async {
+    final req = findRequestById(requestId);
+    if (req == null || !isOwnedByMe(req)) return false;
+
+    var found = false;
+    _offers = _offers.map((o) {
+      if (o.requestId == requestId && o.id == offerId) {
+        found = true;
+        return o.copyWith(status: OfferStatus.accepted);
+      }
+      return o;
+    }).toList();
+
+    if (!found) return false;
+    await _storage.saveOffers(_offers);
+
+    if (req.status == RequestStatus.open) {
+      await updateRequest(req.copyWith(status: RequestStatus.inProgress));
+    } else {
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Declines a community member's offer (requester only).
+  Future<bool> declineOffer({
+    required String requestId,
+    required String offerId,
+  }) async {
+    final req = findRequestById(requestId);
+    if (req == null || !isOwnedByMe(req)) return false;
+
+    var found = false;
+    _offers = _offers.map((o) {
+      if (o.requestId == requestId && o.id == offerId) {
+        found = true;
+        return o.copyWith(status: OfferStatus.declined);
+      }
+      return o;
+    }).toList();
+
+    if (!found) return false;
+    await _storage.saveOffers(_offers);
+
+    final hasActiveOffer = _offers.any(
+      (o) =>
+          o.requestId == requestId &&
+          (o.status == OfferStatus.offered || o.status == OfferStatus.accepted),
+    );
+    if (!hasActiveOffer && req.status == RequestStatus.inProgress) {
+      await updateRequest(req.copyWith(status: RequestStatus.open));
+    } else {
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Marks an accepted offer as completed and resolves the request (requester only).
+  Future<bool> completeOffer({
+    required String requestId,
+    required String offerId,
+  }) async {
+    final req = findRequestById(requestId);
+    if (req == null || !isOwnedByMe(req)) return false;
+
+    var found = false;
+    _offers = _offers.map((o) {
+      if (o.requestId == requestId && o.id == offerId) {
+        found = true;
+        return o.copyWith(status: OfferStatus.completed);
+      }
+      return o;
+    }).toList();
+
+    if (!found) return false;
+    await _storage.saveOffers(_offers);
+    await updateRequest(req.copyWith(status: RequestStatus.resolved));
+    return true;
   }
 
   Future<void> toggleBookmark(String requestId) async {

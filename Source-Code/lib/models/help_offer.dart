@@ -1,6 +1,7 @@
 enum OfferStatus {
   offered('Offered'),
   accepted('Accepted'),
+  declined('Declined'),
   completed('Completed'),
   withdrawn('Withdrawn');
 

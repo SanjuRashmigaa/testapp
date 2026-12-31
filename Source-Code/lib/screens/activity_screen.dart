@@ -127,15 +127,17 @@ class _RequestListTab extends StatelessWidget {
                 Navigator.pop(dialogContext);
               }
               if (deleted) {
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: const Text('Request deleted.'),
-                    action: SnackBarAction(
-                      label: 'Undo',
-                      onPressed: () => controller.restoreRequest(req),
+                messenger
+                  ..clearSnackBars()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: const Text('Request deleted.'),
+                      action: SnackBarAction(
+                        label: 'Undo',
+                        onPressed: () => controller.restoreRequest(req),
+                      ),
                     ),
-                  ),
-                );
+                  );
               }
             },
             child: const Text('Delete'),

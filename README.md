@@ -127,7 +127,12 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
   - A **new private message** arrives (`NotificationType.newMessage`).
 - Live unread badge on the **Home** bell icon, global floating toast alerts via `notificationStream`, **Unread** filter chip, **Mark all read**, **Clear all**, and tap-to-open navigation directly into the relevant chat or request.
 
-### 11. Profile, Preferences & Safety (`ProfileScreen`)
+### 11. Request Tracking & History (`RequestTrackingScreen`)
+- Dedicated tracking page showing the **current status** (`Open`, `In Progress`, `Completed`) and full **chronological status history** for every help request.
+- Summary counts banner, **All Requests / My Requests** scope toggle, status filter chips, 3-step visual progress bar, and expandable timeline rows with status badge, note, actor name, and timestamp.
+- Automatically records persistent history entries (`helpria_history_v1`) on create, publish, edit, status change, offer submit/withdraw/accept/decline/complete, and bootstraps initial history for seeded requests.
+
+### 12. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
 - Personal activity counters (`Posted`, `Helping`, `Saved`).
 - Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.
@@ -236,6 +241,7 @@ flowchart LR
 | `helpria_offers_v1` | JSON Array string | All neighbor offers linked to `requestId` |
 | `helpria_messages_v1` | JSON Array string | Private messages scoped to `offerId` (requester & accepted volunteer only) |
 | `helpria_notifications_v1` | JSON Array string | In-app alerts for new messages and accepted help offers (`isRead`, `type`, `requestId`, `offerId`) |
+| `helpria_history_v1` | JSON Array string | Persistent status history timeline events per `requestId` (`status`, `note`, `actorName`, `timestamp`) |
 | `helpria_bookmarks_v1` | `List<String>` | IDs of bookmarked/saved requests |
 | `helpria_flags_v1` | JSON Array string | Local safety flags submitted for requests |
 | `helpria_profile_v1` | JSON Object string | Local user profile & volunteer skills |

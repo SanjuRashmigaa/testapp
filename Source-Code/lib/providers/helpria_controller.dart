@@ -8,6 +8,7 @@ import '../models/app_settings.dart';
 import '../models/chat_message.dart';
 import '../models/help_offer.dart';
 import '../models/help_request.dart';
+import '../models/request_history_entry.dart';
 import '../models/user_profile.dart';
 import '../services/local_storage_service.dart';
 import '../services/seed_data.dart';
@@ -23,6 +24,7 @@ class HelpriaController extends ChangeNotifier {
   List<HelpOffer> _offers = [];
   List<ChatMessage> _messages = [];
   List<AppNotification> _notifications = [];
+  List<RequestHistoryEntry> _history = [];
   Set<String> _bookmarks = {};
   List<RequestFlag> _flags = [];
   UserProfile _profile = UserProfile.defaultProfile;
@@ -40,6 +42,7 @@ class HelpriaController extends ChangeNotifier {
   List<HelpOffer> get offers => List.unmodifiable(_offers);
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  List<RequestHistoryEntry> get history => List.unmodifiable(_history);
   int get unreadNotificationsCount =>
       _notifications.where((n) => !n.isRead).length;
   Set<String> get bookmarks => Set.unmodifiable(_bookmarks);
@@ -89,14 +92,95 @@ class HelpriaController extends ChangeNotifier {
     _messages = await _storage.loadMessages();
     _notifications = await _storage.loadNotifications();
     _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _history = await _storage.loadHistory();
     _bookmarks = await _storage.loadBookmarks();
     _flags = await _storage.loadFlags();
     _profile = await _storage.loadProfile();
     _settings = await _storage.loadSettings();
 
+    _bootstrapMissingHistory();
     _sortRequests();
     _isLoading = false;
     notifyListeners();
+  }
+
+  void _bootstrapMissingHistory() {
+    var added = false;
+    for (final req in _requests) {
+      if (_history.any((h) => h.requestId == req.id)) continue;
+      added = true;
+      _history.add(
+        RequestHistoryEntry(
+          id: 'hist-${req.id}-created',
+          requestId: req.id,
+          status: RequestStatus.open,
+          note: 'Request posted by ${req.requesterName}',
+          actorName: req.requesterName,
+          timestamp: req.createdAt,
+        ),
+      );
+
+      final relatedOffers = _offers
+          .where((o) => o.requestId == req.id)
+          .toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      for (final offer in relatedOffers) {
+        if (offer.status == OfferStatus.accepted ||
+            offer.status == OfferStatus.completed) {
+          _history.add(
+            RequestHistoryEntry(
+              id: 'hist-${req.id}-${offer.id}',
+              requestId: req.id,
+              status: RequestStatus.inProgress,
+              note: 'Accepted help offer from ${offer.helperName}',
+              actorName: req.requesterName,
+              timestamp: offer.createdAt,
+            ),
+          );
+        }
+      }
+
+      if (req.status == RequestStatus.completed) {
+        _history.add(
+          RequestHistoryEntry(
+            id: 'hist-${req.id}-completed',
+            requestId: req.id,
+            status: RequestStatus.completed,
+            note: 'Marked request as completed',
+            actorName: req.requesterName,
+            timestamp: req.updatedAt ?? req.createdAt,
+          ),
+        );
+      }
+    }
+    if (added) {
+      _history.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      _storage.saveHistory(_history);
+    }
+  }
+
+  /// Returns status history events for a request, newest first.
+  List<RequestHistoryEntry> historyForRequest(String requestId) => _history
+      .where((h) => h.requestId == requestId)
+      .toList()
+    ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
+  Future<void> _recordHistory({
+    required String requestId,
+    required RequestStatus status,
+    required String note,
+    String? actorName,
+  }) async {
+    final entry = RequestHistoryEntry(
+      id: 'hist-${DateTime.now().microsecondsSinceEpoch}',
+      requestId: requestId,
+      status: status,
+      note: note,
+      actorName: actorName ?? _profile.displayName,
+      timestamp: DateTime.now(),
+    );
+    _history = [entry, ..._history];
+    await _storage.saveHistory(_history);
   }
 
   void _sortRequests() {
@@ -284,6 +368,13 @@ class HelpriaController extends ChangeNotifier {
     _requests = [request, ..._requests];
     _sortRequests();
     await _storage.saveRequests(_requests);
+    await _recordHistory(
+      requestId: request.id,
+      status: request.status,
+      note: publish
+          ? 'Posted and published as Open'
+          : 'Saved as a private draft',
+    );
     notifyListeners();
     return request;
   }
@@ -292,6 +383,12 @@ class HelpriaController extends ChangeNotifier {
     final existing = findRequestById(requestId);
     if (existing == null || existing.status != RequestStatus.draft) return;
     await updateRequest(existing.copyWith(status: RequestStatus.open));
+    await _recordHistory(
+      requestId: requestId,
+      status: RequestStatus.open,
+      note: 'Draft published to community feed',
+    );
+    notifyListeners();
   }
 
   Future<bool> updateRequest(HelpRequest updated) async {
@@ -311,7 +408,18 @@ class HelpriaController extends ChangeNotifier {
   Future<bool> editOwnRequest(HelpRequest updated) async {
     final existing = findRequestById(updated.id);
     if (existing == null || !isOwnedByMe(existing)) return false;
-    return updateRequest(updated.copyWith(requesterId: existing.requesterId));
+    final ok = await updateRequest(
+      updated.copyWith(requesterId: existing.requesterId),
+    );
+    if (ok) {
+      await _recordHistory(
+        requestId: updated.id,
+        status: updated.status,
+        note: 'Request details updated',
+      );
+      notifyListeners();
+    }
+    return ok;
   }
 
   /// Updates a request's status only if the current user is the requester.
@@ -323,7 +431,16 @@ class HelpriaController extends ChangeNotifier {
     if (existing == null || !isOwnedByMe(existing)) return false;
     if (!RequestStatus.workflowStatuses.contains(status)) return false;
     if (existing.status == status) return true;
-    return updateRequest(existing.copyWith(status: status));
+    final ok = await updateRequest(existing.copyWith(status: status));
+    if (ok) {
+      await _recordHistory(
+        requestId: requestId,
+        status: status,
+        note: 'Status changed from ${existing.status.label} to ${status.label}',
+      );
+      notifyListeners();
+    }
+    return ok;
   }
 
   Future<bool> updateRequestStatus(String requestId, RequestStatus status) {
@@ -344,6 +461,7 @@ class HelpriaController extends ChangeNotifier {
     _messages = _messages.where((m) => m.requestId != requestId).toList();
     _notifications =
         _notifications.where((n) => n.requestId != requestId).toList();
+    _history = _history.where((h) => h.requestId != requestId).toList();
     _bookmarks.remove(requestId);
     _flags = _flags.where((f) => f.requestId != requestId).toList();
 
@@ -351,6 +469,7 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveOffers(_offers);
     await _storage.saveMessages(_messages);
     await _storage.saveNotifications(_notifications);
+    await _storage.saveHistory(_history);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     notifyListeners();
@@ -385,8 +504,22 @@ class HelpriaController extends ChangeNotifier {
 
     final req = findRequestById(requestId);
     if (req != null && req.status == RequestStatus.open) {
+      await _recordHistory(
+        requestId: requestId,
+        status: RequestStatus.inProgress,
+        note: 'Offer submitted by ${offer.helperName}',
+        actorName: offer.helperName,
+      );
       await updateRequest(req.copyWith(status: RequestStatus.inProgress));
     } else {
+      if (req != null) {
+        await _recordHistory(
+          requestId: requestId,
+          status: req.status,
+          note: 'Offer submitted by ${offer.helperName}',
+          actorName: offer.helperName,
+        );
+      }
       notifyListeners();
     }
     return offer;
@@ -412,8 +545,20 @@ class HelpriaController extends ChangeNotifier {
     if (!stillHasActiveOffers &&
         req != null &&
         req.status == RequestStatus.inProgress) {
+      await _recordHistory(
+        requestId: requestId,
+        status: RequestStatus.open,
+        note: 'Offer withdrawn by ${_profile.displayName}; reopened request',
+      );
       await updateRequest(req.copyWith(status: RequestStatus.open));
     } else {
+      if (req != null) {
+        await _recordHistory(
+          requestId: requestId,
+          status: req.status,
+          note: 'Offer withdrawn by ${_profile.displayName}',
+        );
+      }
       notifyListeners();
     }
   }
@@ -439,6 +584,15 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveOffers(_offers);
 
     final acceptedOffer = findOfferById(offerId);
+    await _recordHistory(
+      requestId: requestId,
+      status: req.status == RequestStatus.open
+          ? RequestStatus.inProgress
+          : req.status,
+      note: acceptedOffer != null
+          ? 'Accepted offer from ${acceptedOffer.helperName}'
+          : 'Accepted a community help offer',
+    );
     await _pushNotification(
       type: NotificationType.offerAccepted,
       title: 'Offer accepted!',
@@ -477,14 +631,29 @@ class HelpriaController extends ChangeNotifier {
     if (!found) return false;
     await _storage.saveOffers(_offers);
 
+    final declinedOffer = findOfferById(offerId);
     final hasActiveOffer = _offers.any(
       (o) =>
           o.requestId == requestId &&
           (o.status == OfferStatus.offered || o.status == OfferStatus.accepted),
     );
     if (!hasActiveOffer && req.status == RequestStatus.inProgress) {
+      await _recordHistory(
+        requestId: requestId,
+        status: RequestStatus.open,
+        note: declinedOffer != null
+            ? 'Declined offer from ${declinedOffer.helperName}; reopened request'
+            : 'Declined offer; reopened request',
+      );
       await updateRequest(req.copyWith(status: RequestStatus.open));
     } else {
+      await _recordHistory(
+        requestId: requestId,
+        status: req.status,
+        note: declinedOffer != null
+            ? 'Declined offer from ${declinedOffer.helperName}'
+            : 'Declined an offer',
+      );
       notifyListeners();
     }
     return true;
@@ -509,6 +678,14 @@ class HelpriaController extends ChangeNotifier {
 
     if (!found) return false;
     await _storage.saveOffers(_offers);
+    final completedOffer = findOfferById(offerId);
+    await _recordHistory(
+      requestId: requestId,
+      status: RequestStatus.completed,
+      note: completedOffer != null
+          ? 'Help completed by ${completedOffer.helperName}'
+          : 'Request marked as completed',
+    );
     await updateRequest(req.copyWith(status: RequestStatus.completed));
     return true;
   }
@@ -827,16 +1004,19 @@ class HelpriaController extends ChangeNotifier {
     _offers = SeedData.initialOffers();
     _messages = [];
     _notifications = [];
+    _history = [];
     _bookmarks = {};
     _flags = [];
     _profile = UserProfile.defaultProfile;
     _settings = const AppSettings();
     clearFilters();
 
+    _bootstrapMissingHistory();
     await _storage.saveRequests(_requests);
     await _storage.saveOffers(_offers);
     await _storage.saveMessages(_messages);
     await _storage.saveNotifications(_notifications);
+    await _storage.saveHistory(_history);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
     await _storage.saveProfile(_profile);
@@ -850,6 +1030,7 @@ class HelpriaController extends ChangeNotifier {
     _offers = [];
     _messages = [];
     _notifications = [];
+    _history = [];
     _bookmarks = {};
     _flags = [];
     clearFilters();

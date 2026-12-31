@@ -92,4 +92,67 @@ abstract final class Validators {
     }
     return null;
   }
+
+  static final RegExp _emailPattern =
+      RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
+  static final RegExp _phonePattern = RegExp(r'^\+?[0-9\s\-]{7,15}$');
+
+  static String? validateEmail(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Please enter your email address.';
+    }
+    if (!_emailPattern.hasMatch(trimmed)) {
+      return 'Enter a valid email address (e.g., name@example.com).';
+    }
+    return null;
+  }
+
+  static String? validatePhone(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Please enter your phone number.';
+    }
+    if (!_phonePattern.hasMatch(trimmed)) {
+      return 'Enter a valid phone number (7–15 digits).';
+    }
+    return null;
+  }
+
+  static String? validatePassword(String? value) {
+    final password = value ?? '';
+    if (password.isEmpty) {
+      return 'Please enter a password.';
+    }
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters long.';
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Include at least one uppercase letter.';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return 'Include at least one lowercase letter.';
+    }
+    if (!RegExp(r'\d').hasMatch(password)) {
+      return 'Include at least one number.';
+    }
+    return null;
+  }
+
+  static String? validateLoginPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password.';
+    }
+    return null;
+  }
+
+  static String? validateConfirmPassword(String? value, String original) {
+    if (value == null || value.isEmpty) {
+      return 'Please confirm your password.';
+    }
+    if (value != original) {
+      return 'Passwords do not match.';
+    }
+    return null;
+  }
 }

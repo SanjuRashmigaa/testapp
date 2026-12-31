@@ -10,6 +10,8 @@ abstract final class AppConstants {
   static const String flagsStorageKey = 'helpria_flags_v1';
   static const String profileStorageKey = 'helpria_profile_v1';
   static const String settingsStorageKey = 'helpria_settings_v1';
+  static const String accountsStorageKey = 'helpria_accounts_v1';
+  static const String sessionStorageKey = 'helpria_session_v1';
 
   // Validation limits
   static const int minTitleLength = 5;

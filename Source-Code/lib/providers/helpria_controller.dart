@@ -213,9 +213,9 @@ class HelpriaController extends ChangeNotifier {
     await updateRequest(existing.copyWith(status: RequestStatus.open));
   }
 
-  Future<void> updateRequest(HelpRequest updated) async {
+  Future<bool> updateRequest(HelpRequest updated) async {
     final index = _requests.indexWhere((r) => r.id == updated.id);
-    if (index == -1) return;
+    if (index == -1) return false;
 
     final next = List<HelpRequest>.from(_requests);
     next[index] = updated.copyWith(updatedAt: DateTime.now());
@@ -223,12 +223,28 @@ class HelpriaController extends ChangeNotifier {
     _sortRequests();
     await _storage.saveRequests(_requests);
     notifyListeners();
+    return true;
+  }
+
+  /// Edits a help request only if the current user is the owner.
+  Future<bool> editOwnRequest(HelpRequest updated) async {
+    final existing = findRequestById(updated.id);
+    if (existing == null || !isOwnedByMe(existing)) return false;
+    return updateRequest(updated.copyWith(requesterId: existing.requesterId));
   }
 
   Future<void> updateRequestStatus(String requestId, RequestStatus status) async {
     final existing = findRequestById(requestId);
     if (existing == null) return;
     await updateRequest(existing.copyWith(status: status));
+  }
+
+  /// Deletes a help request only if the current user is the owner.
+  Future<bool> deleteOwnRequest(String requestId) async {
+    final existing = findRequestById(requestId);
+    if (existing == null || !isOwnedByMe(existing)) return false;
+    await deleteRequest(requestId);
+    return true;
   }
 
   Future<void> deleteRequest(String requestId) async {
@@ -241,6 +257,15 @@ class HelpriaController extends ChangeNotifier {
     await _storage.saveOffers(_offers);
     await _storage.saveBookmarks(_bookmarks);
     await _storage.saveFlags(_flags);
+    notifyListeners();
+  }
+
+  /// Restores a recently deleted request (e.g., from an Undo action).
+  Future<void> restoreRequest(HelpRequest request) async {
+    if (findRequestById(request.id) != null) return;
+    _requests = [request, ..._requests];
+    _sortRequests();
+    await _storage.saveRequests(_requests);
     notifyListeners();
   }
 

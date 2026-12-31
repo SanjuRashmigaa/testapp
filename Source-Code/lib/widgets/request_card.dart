@@ -13,6 +13,8 @@ class RequestCard extends StatelessWidget {
     required this.onTap,
     required this.onBookmarkToggle,
     this.isFlagged = false,
+    this.onEdit,
+    this.onDelete,
   });
 
   final HelpRequest request;
@@ -21,6 +23,8 @@ class RequestCard extends StatelessWidget {
   final bool isFlagged;
   final VoidCallback onTap;
   final VoidCallback onBookmarkToggle;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +206,38 @@ class RequestCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                             ],
+                            if (onEdit != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                tooltip: 'Edit request',
+                                icon: Icon(
+                                  Icons.edit_outlined,
+                                  color: colors.primary,
+                                  size: 19,
+                                ),
+                                onPressed: onEdit,
+                              ),
+                            if (onDelete != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                tooltip: 'Delete request',
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: colors.error,
+                                  size: 19,
+                                ),
+                                onPressed: onDelete,
+                              ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,

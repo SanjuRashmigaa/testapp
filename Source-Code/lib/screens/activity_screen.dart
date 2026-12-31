@@ -23,6 +23,7 @@ class ActivityScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My Activity'),
+          surfaceTintColor: Colors.transparent,
           bottom: TabBar(
             tabs: [
               Tab(text: 'Posted (${controller.myRequests.length})'),

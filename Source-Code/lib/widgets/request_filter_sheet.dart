@@ -80,6 +80,7 @@ class _RequestFilterSheetBody extends StatelessWidget {
               const Divider(height: 1),
               Expanded(
                 child: ListView(
+                  key: const Key('filter-sheet-list'),
                   controller: scrollController,
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                   children: [

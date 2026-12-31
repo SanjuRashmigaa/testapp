@@ -5,6 +5,7 @@ import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/helpria_logo.dart';
 import '../widgets/request_card.dart';
 import '../widgets/section_header.dart';
 import 'request_detail_screen.dart';
@@ -138,23 +139,7 @@ class _FeedScreenState extends State<FeedScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primaryBlue, AppColors.skyBlue],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.handshake_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
+                  const HelpriaLogo(size: 40, showShadow: false),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

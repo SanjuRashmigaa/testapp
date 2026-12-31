@@ -121,7 +121,13 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Includes a local **Simulate incoming reply** button (`AppBar`) for testing real-time incoming messages offline without a backend server.
 - Accessible from **Request Details** (accepted offer card) and **My Offers** (`Message` button), with a privacy reminder banner, `500`-char message limit, and cascade cleanup when a request is deleted.
 
-### 10. Profile, Preferences & Safety (`ProfileScreen`)
+### 10. Notifications (`NotificationsScreen`)
+- Automatically creates persistent in-app notifications when:
+  - A help offer is **accepted** (`NotificationType.offerAccepted`).
+  - A **new private message** arrives (`NotificationType.newMessage`).
+- Live unread badge on the **Home** bell icon, global floating toast alerts via `notificationStream`, **Unread** filter chip, **Mark all read**, **Clear all**, and tap-to-open navigation directly into the relevant chat or request.
+
+### 11. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
 - Personal activity counters (`Posted`, `Helping`, `Saved`).
 - Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.
@@ -229,6 +235,7 @@ flowchart LR
 | `helpria_requests_v1` | JSON Array string | All local community help requests |
 | `helpria_offers_v1` | JSON Array string | All neighbor offers linked to `requestId` |
 | `helpria_messages_v1` | JSON Array string | Private messages scoped to `offerId` (requester & accepted volunteer only) |
+| `helpria_notifications_v1` | JSON Array string | In-app alerts for new messages and accepted help offers (`isRead`, `type`, `requestId`, `offerId`) |
 | `helpria_bookmarks_v1` | `List<String>` | IDs of bookmarked/saved requests |
 | `helpria_flags_v1` | JSON Array string | Local safety flags submitted for requests |
 | `helpria_profile_v1` | JSON Object string | Local user profile & volunteer skills |

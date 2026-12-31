@@ -156,7 +156,8 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 | **UI Design System** | Material 3 (`package:material_ui/material_ui.dart` `^1.14.0`) | Modern blue (`#1D4ED8` / `#2563EB`), white (`#FFFFFF`), and light grey (`#F3F4F6`) palette with dark mode |
 | **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`, `AuthService`) |
 | **Crypto / Password Hashing** | `crypto` | `^3.0.3` — salted, stretched SHA-256 local password hashing |
-| **Local Storage** | `shared_preferences` | `^2.3.3` (resolved `2.5.6`) — persistent JSON storage on device |
+| **Cloud Backend (Ready to Connect)** | `firebase_core`, `firebase_auth`, `cloud_firestore` | `^3.10.0` / `^5.4.0` / `^5.6.0` — stores `users`, `requests`, `offers`, `messages`, `history`, `notifications` *(requires your `google-services.json` / `firebase_options.dart`)* |
+| **Local Storage (Offline Fallback)** | `shared_preferences` | `^2.3.3` (resolved `2.5.6`) — automatic offline-first JSON storage when Firebase isn't configured |
 | **Linting / Static Analysis** | `flutter_lints` | `^6.0.0` via `analysis_options.yaml` |
 | **Testing** | `flutter_test` | Unit & widget testing with mocked `SharedPreferences` |
 | **Android Build** | Gradle 8.11.1, AGP 8.9.1, Kotlin 2.1.0 | Java 17 / `JVM_17`, `com.helpria.community` |
@@ -317,17 +318,32 @@ flowchart LR
 
 ## Collection and Rules Summary
 
-Because Helpria is **offline-first**, there are **no cloud/Firestore collections or server-side security rules** deployed yet. All data lives inside the Android application sandbox.
+The repository includes production-ready Cloud Firestore security rules ([Source-Code/firestore.rules](Source-Code/firestore.rules)) and composite indexes ([Source-Code/firestore.indexes.json](Source-Code/firestore.indexes.json)), ready to deploy once connected to your Firebase project:
 
-| Collection / Key | Access Scope | Enforced Validation & Integrity Rules |
+| Firestore Collection | Local Fallback Key | Access Control & Security Rules (`firestore.rules`) |
 |---|---|---|
-| `helpria_requests_v1` | App-sandboxed local R/W | Required non-empty `id` & `title` (5–80 chars); description 15–600 chars; valid enum fallback for `category`, `urgency`, `status`; owner check (`requesterId == profile.id`) for Edit/Delete/Resolve UI |
-| `helpria_offers_v1` | App-sandboxed local R/W | Required `id` & `requestId`; offer message 8–300 chars; deleting a request cascades deletion of its offers, bookmarks, and flags |
-| `helpria_bookmarks_v1` | App-sandboxed local R/W | Deduplicated `Set<String>` of request IDs |
-| `helpria_flags_v1` | App-sandboxed local R/W | Reason selected from predefined `AppConstants.flagReasons`; one latest flag stored per `requestId` |
-| `helpria_profile_v1` | App-sandboxed local R/W | Display name 2–40 chars; bio ≤ 200 chars; safe fallback to `UserProfile.defaultProfile` |
-| `helpria_settings_v1` | App-sandboxed local R/W | Strict `ThemeMode` enum fallback to `ThemeMode.system` |
-| Remote / Cloud Collections | *None in v1.0.0* | When adding Firebase/Supabase later, enforce authenticated read/write rules restricting edits/deletes to `auth.uid == resource.data.requesterId` |
+| `users/{userId}` | `helpria_accounts_v1` / `helpria_profile_v1` | Read by signed-in users; create/update/delete **owner only** (`request.auth.uid == userId`). Passwords managed strictly by Firebase Auth. |
+| `requests/{requestId}` | `helpria_requests_v1` | Published requests readable by signed-in users; drafts private to requester. Create/update/delete **requester only** with title/description length & status checks (`draft`, `open`, `inProgress`, `completed`). |
+| `offers/{offerId}` | `helpria_offers_v1` | Readable by helper or requester only. Helper creates (`offered`) & can withdraw; requester can `accepted`, `declined`, or `completed`. |
+| `messages/{messageId}` | `helpria_messages_v1` | Strictly readable & creatable by **requester or accepted volunteer** when linked offer status is `accepted` or `completed`. Immutable (`update, delete: if false`). |
+| `history/{entryId}` | `helpria_history_v1` | Append-only status audit trail (`update, delete: if false`). |
+| `notifications/{id}` | `helpria_notifications_v1` | Read/update/delete **recipient only** (`resource.data.recipientId == request.auth.uid`). |
+
+### Connecting Your Own Firebase Project
+1. Install the FlutterFire CLI: `dart pub global activate flutterfire_cli`
+2. Run inside `Source-Code/`:
+   ```powershell
+   flutterfire configure
+   ```
+   This creates `lib/firebase_options.dart` and places `android/app/google-services.json`.
+3. Enable **Authentication → Email/Password** and **Cloud Firestore** in the Firebase Console.
+4. Deploy security rules and indexes:
+   ```powershell
+   firebase deploy --only firestore:rules,firestore:indexes
+   ```
+5. Pass `options: DefaultFirebaseOptions.currentPlatform` to `FirebaseBootstrap.tryInitialize(...)` in `Source-Code/lib/main.dart`.
+
+> **Current Status:** Because this repository intentionally contains **no hardcoded Firebase credentials**, Helpria automatically detects the missing project config and runs cleanly in **Offline Local Storage** mode (shown under **Profile → Cloud Database**). Once you run `flutterfire configure`, the tile flips to **Firebase Connected**.
 
 ---
 

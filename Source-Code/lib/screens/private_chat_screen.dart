@@ -26,13 +26,35 @@ class PrivateChatScreen extends StatefulWidget {
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  late final Stream<List<ChatMessage>> _messagesStream;
+  late final Stream<String?> _typingStream;
   bool _sending = false;
+  int _lastMessageCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _messagesStream = widget.controller.watchMessagesForOffer(widget.offerId);
+    _typingStream = widget.controller.watchTypingForOffer(widget.offerId);
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   Future<void> _send() async {
@@ -48,15 +70,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
       );
       if (sent != null) {
         _messageController.clear();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_scrollController.hasClients) {
-            _scrollController.animateTo(
-              _scrollController.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-            );
-          }
-        });
+        _scrollToBottom();
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -93,11 +107,26 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
         final partnerName =
             isRequester ? offer.helperName : request.requesterName;
         final partnerRole = isRequester ? 'Accepted Volunteer' : 'Requester';
-        final messages = controller.messagesForOffer(offer.id);
 
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 0,
+            actions: [
+              IconButton(
+                key: const Key('chat-simulate-reply'),
+                tooltip: 'Simulate incoming reply (demo)',
+                icon: Icon(
+                  Icons.mark_chat_unread_outlined,
+                  color: colors.primary,
+                ),
+                onPressed: () {
+                  controller.simulateIncomingReply(
+                    requestId: widget.requestId,
+                    offerId: widget.offerId,
+                  );
+                },
+              ),
+            ],
             title: Row(
               children: [
                 CircleAvatar(
@@ -126,15 +155,18 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       ),
                       Row(
                         children: [
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 11,
-                            color: colors.primary,
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.successGreen,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                          const SizedBox(width: 3),
+                          const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              'Private • $partnerRole',
+                              'Live • $partnerRole',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                                 fontWeight: FontWeight.w600,
@@ -183,12 +215,18 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      offer.status.label,
-                      style: const TextStyle(
+                    const Icon(
+                      Icons.lock_rounded,
+                      size: 13,
+                      color: AppColors.primaryBlue,
+                    ),
+                    const SizedBox(width: 3),
+                    const Text(
+                      'Private',
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.successGreen,
+                        color: AppColors.primaryBlue,
                       ),
                     ),
                   ],
@@ -216,7 +254,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Private coordination chat. Do not share OTPs, bank details, or house access codes.',
+                          'Real-time private chat. Do not share OTPs, bank details, or house access codes.',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -227,25 +265,86 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                 ),
               ),
 
-              // Message list
+              // Real-time Message Stream
               Expanded(
-                child: messages.isEmpty
-                    ? const EmptyState(
+                child: StreamBuilder<List<ChatMessage>>(
+                  stream: _messagesStream,
+                  initialData: controller.messagesForOffer(offer.id),
+                  builder: (context, snapshot) {
+                    final messages = snapshot.data ?? const <ChatMessage>[];
+                    if (messages.length != _lastMessageCount) {
+                      _lastMessageCount = messages.length;
+                      _scrollToBottom();
+                    }
+
+                    if (messages.isEmpty) {
+                      return const EmptyState(
                         icon: Icons.chat_bubble_outline_rounded,
                         title: 'Start coordinating safely',
                         subtitle:
-                            'Send a message to confirm pickup details, meeting spot, or timing.',
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                        itemCount: messages.length,
-                        itemBuilder: (context, index) {
-                          final msg = messages[index];
-                          final isMine = msg.senderId == controller.profile.id;
-                          return _MessageBubble(message: msg, isMine: isMine);
-                        },
+                            'Send a message to confirm pickup details, meeting spot, or timing in real time.',
+                      );
+                    }
+
+                    return ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      itemCount: messages.length,
+                      itemBuilder: (context, index) {
+                        final msg = messages[index];
+                        final isMine = msg.senderId == controller.profile.id;
+                        return _MessageBubble(message: msg, isMine: isMine);
+                      },
+                    );
+                  },
+                ),
+              ),
+
+              // Real-time Typing Indicator
+              StreamBuilder<String?>(
+                stream: _typingStream,
+                builder: (context, snapshot) {
+                  final typingName = snapshot.data;
+                  if (typingName == null) return const SizedBox.shrink();
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                                color: colors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$typingName is typing...',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    ),
+                  );
+                },
               ),
 
               // Composer
@@ -272,7 +371,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
                           decoration: const InputDecoration(
-                            hintText: 'Write a private message...',
+                            hintText: 'Write a real-time message...',
                             counterText: '',
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 14,
@@ -356,14 +455,27 @@ class _MessageBubble extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                Formatters.timeAgo(message.createdAt),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: isMine
-                      ? Colors.white.withValues(alpha: 0.78)
-                      : colors.onSurfaceVariant,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    Formatters.timeAgo(message.createdAt),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: isMine
+                          ? Colors.white.withValues(alpha: 0.78)
+                          : colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (isMine) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.done_all_rounded,
+                      size: 14,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

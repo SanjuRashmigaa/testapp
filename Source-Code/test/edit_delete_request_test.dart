@@ -85,7 +85,7 @@ void main() {
       MaterialApp(
         home: ListenableBuilder(
           listenable: controller,
-          builder: (_, _) => ActivityScreen(
+          builder: (context, child) => ActivityScreen(
             controller: controller,
             onCreateTap: () {},
           ),

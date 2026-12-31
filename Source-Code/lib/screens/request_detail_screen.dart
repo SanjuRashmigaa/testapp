@@ -286,8 +286,11 @@ class RequestDetailScreen extends StatelessWidget {
                 status: request.status,
                 canUpdate: isOwner && request.status != RequestStatus.draft,
                 onChanged: (nextStatus) async {
-                  await controller.updateRequestStatus(request.id, nextStatus);
-                  if (context.mounted) {
+                  final ok = await controller.updateOwnRequestStatus(
+                    request.id,
+                    nextStatus,
+                  );
+                  if (ok && context.mounted) {
                     ScaffoldMessenger.of(context)
                       ..clearSnackBars()
                       ..showSnackBar(
@@ -410,11 +413,11 @@ class RequestDetailScreen extends StatelessWidget {
               }
             },
             onResolve: () async {
-              await controller.updateRequestStatus(
+              final ok = await controller.updateOwnRequestStatus(
                 request.id,
                 RequestStatus.completed,
               );
-              if (context.mounted) {
+              if (ok && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Marked request as completed. Thank you!'),
@@ -423,10 +426,17 @@ class RequestDetailScreen extends StatelessWidget {
               }
             },
             onReopen: () async {
-              await controller.updateRequestStatus(
+              final ok = await controller.updateOwnRequestStatus(
                 request.id,
                 RequestStatus.open,
               );
+              if (ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Request reopened.'),
+                  ),
+                );
+              }
             },
             onPublish: () async {
               await controller.publishRequest(request.id);

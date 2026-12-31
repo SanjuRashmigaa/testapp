@@ -314,10 +314,20 @@ class HelpriaController extends ChangeNotifier {
     return updateRequest(updated.copyWith(requesterId: existing.requesterId));
   }
 
-  Future<void> updateRequestStatus(String requestId, RequestStatus status) async {
+  /// Updates a request's status only if the current user is the requester.
+  Future<bool> updateOwnRequestStatus(
+    String requestId,
+    RequestStatus status,
+  ) async {
     final existing = findRequestById(requestId);
-    if (existing == null) return;
-    await updateRequest(existing.copyWith(status: status));
+    if (existing == null || !isOwnedByMe(existing)) return false;
+    if (!RequestStatus.workflowStatuses.contains(status)) return false;
+    if (existing.status == status) return true;
+    return updateRequest(existing.copyWith(status: status));
+  }
+
+  Future<bool> updateRequestStatus(String requestId, RequestStatus status) {
+    return updateOwnRequestStatus(requestId, status);
   }
 
   /// Deletes a help request only if the current user is the owner.

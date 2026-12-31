@@ -225,6 +225,27 @@ class _RequestListTab extends StatelessWidget {
           onDelete: (allowOwnerActions && isOwner)
               ? () => _confirmDelete(context, req)
               : null,
+          onStatusChange: (allowOwnerActions &&
+                  isOwner &&
+                  req.status != RequestStatus.draft)
+              ? (nextStatus) async {
+                  final ok = await controller.updateOwnRequestStatus(
+                    req.id,
+                    nextStatus,
+                  );
+                  if (ok && context.mounted) {
+                    ScaffoldMessenger.of(context)
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Request status updated to ${nextStatus.label}.',
+                          ),
+                        ),
+                      );
+                  }
+                }
+              : null,
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(

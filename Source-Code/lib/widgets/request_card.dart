@@ -18,6 +18,7 @@ class RequestCard extends StatelessWidget {
     this.onOfferHelp,
     this.onWithdrawOffer,
     this.hasMyOffer = false,
+    this.onStatusChange,
   });
 
   final HelpRequest request;
@@ -31,6 +32,7 @@ class RequestCard extends StatelessWidget {
   final VoidCallback? onOfferHelp;
   final VoidCallback? onWithdrawOffer;
   final bool hasMyOffer;
+  final ValueChanged<RequestStatus>? onStatusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +270,72 @@ class RequestCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (onStatusChange != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? colors.surfaceContainer
+                                : const Color(0xFFF8FAFC),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                'Status:',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: RequestStatus.workflowStatuses.map(
+                                    (status) {
+                                      final selected =
+                                          request.status == status;
+                                      return ChoiceChip(
+                                        key: Key(
+                                          'card-status-${request.id}-${status.name}',
+                                        ),
+                                        label: Text(
+                                          status.label,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: selected
+                                                ? Colors.white
+                                                : status.color,
+                                          ),
+                                        ),
+                                        selected: selected,
+                                        selectedColor: status.color,
+                                        showCheckmark: false,
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                        ),
+                                        side: BorderSide(
+                                          color: status.color.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                        ),
+                                        onSelected: (_) {
+                                          if (!selected) {
+                                            onStatusChange!(status);
+                                          }
+                                        },
+                                      );
+                                    },
+                                  ).toList(),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (onOfferHelp != null || onWithdrawOffer != null)
                         Container(
                           width: double.infinity,

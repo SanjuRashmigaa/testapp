@@ -161,6 +161,17 @@ class HelpriaController extends ChangeNotifier {
       .where((o) => o.requestId == requestId && o.status == OfferStatus.offered)
       .length;
 
+  List<HelpOffer> get myOffers => _offers
+      .where((o) => o.helperId == _profile.id)
+      .toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  int get myActiveOffersCount => myOffers
+      .where(
+        (o) => o.status == OfferStatus.offered || o.status == OfferStatus.accepted,
+      )
+      .length;
+
   List<HelpOffer> offersForRequest(String requestId) =>
       _offers.where((o) => o.requestId == requestId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

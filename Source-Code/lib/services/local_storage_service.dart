@@ -1,0 +1,181 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/constants.dart';
+import '../models/app_settings.dart';
+import '../models/help_offer.dart';
+import '../models/help_request.dart';
+import '../models/user_profile.dart';
+import 'seed_data.dart';
+
+class LocalStorageService {
+  LocalStorageService({SharedPreferences? preferences}) : _prefs = preferences;
+
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> _getPrefs() async {
+    return _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  Future<List<HelpRequest>> loadRequests() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.requestsStorageKey);
+    if (raw == null || raw.trim().isEmpty) {
+      final seeded = SeedData.initialRequests();
+      await saveRequests(seeded);
+      return seeded;
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return SeedData.initialRequests();
+      final items = <HelpRequest>[];
+      for (final entry in decoded) {
+        if (entry is Map<String, dynamic>) {
+          try {
+            items.add(HelpRequest.fromJson(entry));
+          } catch (_) {
+            // Skip malformed individual records safely.
+          }
+        }
+      }
+      return items;
+    } catch (_) {
+      return SeedData.initialRequests();
+    }
+  }
+
+  Future<void> saveRequests(List<HelpRequest> requests) async {
+    final prefs = await _getPrefs();
+    final encoded = jsonEncode(requests.map((r) => r.toJson()).toList());
+    await prefs.setString(AppConstants.requestsStorageKey, encoded);
+  }
+
+  Future<List<HelpOffer>> loadOffers() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.offersStorageKey);
+    if (raw == null || raw.trim().isEmpty) {
+      final seeded = SeedData.initialOffers();
+      await saveOffers(seeded);
+      return seeded;
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return SeedData.initialOffers();
+      final items = <HelpOffer>[];
+      for (final entry in decoded) {
+        if (entry is Map<String, dynamic>) {
+          try {
+            items.add(HelpOffer.fromJson(entry));
+          } catch (_) {
+            // Skip malformed individual records safely.
+          }
+        }
+      }
+      return items;
+    } catch (_) {
+      return SeedData.initialOffers();
+    }
+  }
+
+  Future<void> saveOffers(List<HelpOffer> offers) async {
+    final prefs = await _getPrefs();
+    final encoded = jsonEncode(offers.map((o) => o.toJson()).toList());
+    await prefs.setString(AppConstants.offersStorageKey, encoded);
+  }
+
+  Future<Set<String>> loadBookmarks() async {
+    final prefs = await _getPrefs();
+    final list = prefs.getStringList(AppConstants.bookmarksStorageKey);
+    return list?.toSet() ?? <String>{};
+  }
+
+  Future<void> saveBookmarks(Set<String> ids) async {
+    final prefs = await _getPrefs();
+    await prefs.setStringList(AppConstants.bookmarksStorageKey, ids.toList());
+  }
+
+  Future<List<RequestFlag>> loadFlags() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.flagsStorageKey);
+    if (raw == null || raw.trim().isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(RequestFlag.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveFlags(List<RequestFlag> flags) async {
+    final prefs = await _getPrefs();
+    final encoded = jsonEncode(flags.map((f) => f.toJson()).toList());
+    await prefs.setString(AppConstants.flagsStorageKey, encoded);
+  }
+
+  Future<UserProfile> loadProfile() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.profileStorageKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return UserProfile.defaultProfile;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return UserProfile.fromJson(decoded);
+      }
+      return UserProfile.defaultProfile;
+    } catch (_) {
+      return UserProfile.defaultProfile;
+    }
+  }
+
+  Future<void> saveProfile(UserProfile profile) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(
+      AppConstants.profileStorageKey,
+      jsonEncode(profile.toJson()),
+    );
+  }
+
+  Future<AppSettings> loadSettings() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(AppConstants.settingsStorageKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return const AppSettings();
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return AppSettings.fromJson(decoded);
+      }
+      return const AppSettings();
+    } catch (_) {
+      return const AppSettings();
+    }
+  }
+
+  Future<void> saveSettings(AppSettings settings) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(
+      AppConstants.settingsStorageKey,
+      jsonEncode(settings.toJson()),
+    );
+  }
+
+  Future<void> clearAll() async {
+    final prefs = await _getPrefs();
+    await prefs.remove(AppConstants.requestsStorageKey);
+    await prefs.remove(AppConstants.offersStorageKey);
+    await prefs.remove(AppConstants.bookmarksStorageKey);
+    await prefs.remove(AppConstants.flagsStorageKey);
+    await prefs.remove(AppConstants.profileStorageKey);
+    await prefs.remove(AppConstants.settingsStorageKey);
+  }
+}

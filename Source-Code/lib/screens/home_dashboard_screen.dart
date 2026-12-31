@@ -120,6 +120,7 @@ class HomeDashboardScreen extends StatelessWidget {
         ),
       ),
       body: ListView(
+        key: const Key('home-dashboard-list'),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           _DashboardHeroCard(

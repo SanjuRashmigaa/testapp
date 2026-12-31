@@ -25,6 +25,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final homeList = find.byKey(const Key('home-dashboard-list'));
+
     // Verify five main functionality cards on Home Dashboard
     expect(find.text('Browse Help Requests'), findsOneWidget);
     expect(find.text('Post Request'), findsOneWidget);
@@ -32,8 +34,11 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('My Activity'),
-      120,
-      scrollable: find.byType(Scrollable).first,
+      150,
+      scrollable: find.descendant(
+        of: homeList,
+        matching: find.byType(Scrollable),
+      ),
     );
     expect(find.text('My Activity'), findsOneWidget);
     expect(find.text('Profile & Safety'), findsOneWidget);
@@ -43,7 +48,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Community Help Requests'),
       150,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: homeList,
+        matching: find.byType(Scrollable),
+      ),
     );
     expect(find.text('Community Help Requests'), findsOneWidget);
     expect(
@@ -53,15 +61,21 @@ void main() {
     await tester.scrollUntilVisible(
       find.text(firstAvailable.title),
       150,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: homeList,
+        matching: find.byType(Scrollable),
+      ),
     );
     expect(find.text(firstAvailable.title), findsOneWidget);
 
     // Scroll back up to top of Home Dashboard
     await tester.scrollUntilVisible(
       find.text('Offer Help'),
-      -150,
-      scrollable: find.byType(Scrollable).first,
+      -200,
+      scrollable: find.descendant(
+        of: homeList,
+        matching: find.byType(Scrollable),
+      ),
     );
 
     // Verify five bottom navigation items

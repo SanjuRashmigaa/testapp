@@ -397,10 +397,13 @@ flutter build apk --release
 ```
 Output: `Source-Code/build/app/outputs/flutter-apk/app-release.apk`
 
-Copy to the `apk/` folder (optional, git-ignored):
+Copy to the `apk/` folder as `Helpria.apk` (git-ignored):
 ```powershell
-Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\helpria-1.0.0.apk
+Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\Helpria.apk
 ```
+
+### 2b. Automated Cloud Build (GitHub Actions)
+A workflow at [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) automatically analyzes, tests, builds, and uploads **`Helpria.apk`** as a downloadable artifact (`Helpria-APK`) on every push to `main` — useful when building from a machine without Android Studio / Android SDK installed.
 
 ### 3. Build Release App Bundle (AAB, for Play Store)
 ```powershell
@@ -414,7 +417,7 @@ Output: `Source-Code/build/app/outputs/bundle/release/app-release.aab`
 **Using ADB:**
 ```powershell
 adb devices
-adb install -r build\app\outputs\flutter-apk\app-release.apk
+adb install -r ..\apk\Helpria.apk
 ```
 
 **Using Flutter CLI:**

@@ -20,8 +20,10 @@ android {
 
     defaultConfig {
         applicationId = "com.helpria.community"
-        minSdk = flutter.minSdkVersion
+        // Firebase Auth & Cloud Firestore require Android API 23+.
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
+        multiDexEnabled = true
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

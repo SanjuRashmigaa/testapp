@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 abstract final class SecurityUtils {
   static final Random _secureRandom = Random.secure();
+  static final RegExp _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]');
 
   /// Generates a cryptographically secure random salt encoded in base64Url.
   static String generateSalt({int length = 16}) {
@@ -12,15 +13,23 @@ abstract final class SecurityUtils {
     return base64UrlEncode(bytes);
   }
 
-  /// Computes a salted SHA-256 hash using key stretching rounds for local storage.
-  static String hashPassword(String password, String salt) {
-    final saltBytes = utf8.encode(salt);
-    List<int> digest = utf8.encode('$salt:$password');
-    // Light iterative stretching (local offline auth; use Argon2/bcrypt server-side).
-    for (var i = 0; i < 1024; i++) {
-      digest = sha256.convert([...saltBytes, ...digest]).bytes;
+  /// Strips unsafe ASCII control characters and trims surrounding whitespace.
+  static String sanitizeInput(String input) {
+    return input.replaceAll(_controlChars, '').trim();
+  }
+
+  /// Computes a salted HMAC-SHA256 stretched key for local offline auth storage.
+  ///
+  /// Production cloud authentication should always delegate password storage
+  /// and verification to Firebase Auth (or Argon2id/scrypt server-side).
+  static String hashPassword(String password, String salt, {int rounds = 2048}) {
+    final key = utf8.encode(password);
+    final hmac = Hmac(sha256, key);
+    List<int> block = utf8.encode('$salt:helpria-kdf-v2');
+    for (var i = 0; i < rounds; i++) {
+      block = hmac.convert([...block, ...utf8.encode(salt)]).bytes;
     }
-    return base64UrlEncode(digest);
+    return base64UrlEncode(block);
   }
 
   /// Verifies a plaintext password against a stored salt and hash in constant time.

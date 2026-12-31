@@ -12,9 +12,16 @@ abstract final class AppConstants {
   static const String settingsStorageKey = 'helpria_settings_v1';
   static const String accountsStorageKey = 'helpria_accounts_v1';
   static const String sessionStorageKey = 'helpria_session_v1';
+  static const String sessionExpiryStorageKey = 'helpria_session_expiry_v1';
+  static const String authLockoutStorageKey = 'helpria_auth_lockout_v1';
   static const String messagesStorageKey = 'helpria_messages_v1';
   static const String notificationsStorageKey = 'helpria_notifications_v1';
   static const String historyStorageKey = 'helpria_history_v1';
+
+  // Security & session limits
+  static const int maxFailedLoginAttempts = 5;
+  static const Duration loginLockoutDuration = Duration(seconds: 30);
+  static const Duration sessionDuration = Duration(days: 7);
 
   // Validation limits
   static const int minTitleLength = 5;

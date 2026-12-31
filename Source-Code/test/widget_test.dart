@@ -38,10 +38,29 @@ void main() {
     expect(find.text('My Activity'), findsOneWidget);
     expect(find.text('Profile & Safety'), findsOneWidget);
 
+    // Verify all available community requests appear on Home as cards
+    final firstAvailable = controller.filteredRequests.first;
+    await tester.scrollUntilVisible(
+      find.text('Community Help Requests'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Community Help Requests'), findsOneWidget);
+    expect(
+      find.text('${controller.filteredRequests.length} requests available'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text(firstAvailable.title),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(firstAvailable.title), findsOneWidget);
+
     // Scroll back up to top of Home Dashboard
     await tester.scrollUntilVisible(
       find.text('Offer Help'),
-      -120,
+      -150,
       scrollable: find.byType(Scrollable).first,
     );
 

@@ -6,7 +6,7 @@ import '../models/help_offer.dart';
 import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
 import '../utils/formatters.dart';
-import '../utils/validators.dart';
+import '../widgets/offer_help_sheet.dart';
 import '../widgets/status_badges.dart';
 import 'create_request_screen.dart';
 
@@ -358,74 +358,10 @@ class RequestDetailScreen extends StatelessWidget {
   }
 
   void _showOfferSheet(BuildContext context, HelpRequest request) {
-    final formKey = GlobalKey<FormState>();
-    final messageController = TextEditingController();
-
-    showModalBottomSheet<void>(
+    showOfferHelpSheet(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Offer to help',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Share when you are available and how you can assist ${request.requesterName}.',
-                  style: Theme.of(sheetContext).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: messageController,
-                  maxLines: 3,
-                  maxLength: AppConstants.maxOfferMessageLength,
-                  validator: Validators.validateOfferMessage,
-                  decoration: const InputDecoration(
-                    labelText: 'Your message',
-                    hintText: 'e.g., I can drop by around 6 PM on my way home.',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () async {
-                    if (!formKey.currentState!.validate()) return;
-                    await controller.submitOffer(
-                      requestId: request.id,
-                      message: messageController.text,
-                    );
-                    if (sheetContext.mounted) {
-                      Navigator.pop(sheetContext);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Your offer has been sent locally!'),
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.volunteer_activism_rounded),
-                  label: const Text('Send Offer'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      controller: controller,
+      request: request,
     );
   }
 

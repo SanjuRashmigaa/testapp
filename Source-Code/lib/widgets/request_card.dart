@@ -15,6 +15,9 @@ class RequestCard extends StatelessWidget {
     this.isFlagged = false,
     this.onEdit,
     this.onDelete,
+    this.onOfferHelp,
+    this.onWithdrawOffer,
+    this.hasMyOffer = false,
   });
 
   final HelpRequest request;
@@ -25,6 +28,9 @@ class RequestCard extends StatelessWidget {
   final VoidCallback onBookmarkToggle;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onOfferHelp;
+  final VoidCallback? onWithdrawOffer;
+  final bool hasMyOffer;
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +268,51 @@ class RequestCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (onOfferHelp != null || onWithdrawOffer != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? colors.surfaceContainer
+                                : const Color(0xFFF8FAFC),
+                          ),
+                          child: hasMyOffer
+                              ? OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                  ),
+                                  onPressed: onWithdrawOffer,
+                                  icon: const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Offering Help • Withdraw',
+                                    style: TextStyle(fontSize: 12.5),
+                                  ),
+                                )
+                              : FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                  ),
+                                  onPressed: onOfferHelp,
+                                  icon: const Icon(
+                                    Icons.volunteer_activism_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Offer Help',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                        ),
                     ],
                   ),
                 ),

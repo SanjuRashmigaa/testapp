@@ -46,6 +46,7 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
+        key: const Key('profile-screen-list'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
           Container(

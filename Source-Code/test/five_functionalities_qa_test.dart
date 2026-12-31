@@ -132,8 +132,10 @@ void main() {
     expect(find.text('My Request History'), findsOneWidget);
 
     // Open Notifications from Profile tile and navigate back
+    final profileList = find.byKey(const Key('profile-screen-list'));
+    await tester.drag(profileList, const Offset(0, -450));
+    await tester.pumpAndSettle();
     final notifTile = find.byKey(const Key('profile-notifications-tile'));
-    await tester.ensureVisible(notifTile);
     await tester.tap(notifTile);
     await tester.pumpAndSettle();
     expect(find.text('Notifications'), findsOneWidget);

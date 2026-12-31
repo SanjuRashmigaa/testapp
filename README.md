@@ -132,12 +132,11 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Summary counts banner, **All Requests / My Requests** scope toggle, status filter chips, 3-step visual progress bar, and expandable timeline rows with status badge, note, actor name, and timestamp.
 - Automatically records persistent history entries (`helpria_history_v1`) on create, publish, edit, status change, offer submit/withdraw/accept/decline/complete, and bootstraps initial history for seeded requests.
 
-### 12. Profile, Preferences & Safety (`ProfileScreen`)
-- Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
-- Personal activity counters (`Posted`, `Helping`, `Saved`).
+### 12. Profile, Preferences & Safety (`ProfileScreen`, `UserAvatar`)
+- Displays the user's **name**, tappable **profile picture** (`UserAvatar` with 6 curated preset avatars or optional validated `http(s)` image URL), **location** (`neighborhood`), bio, volunteer `skills` chips, and live `Posted / Helping / Saved` counters.
+- **Inline My Request History:** Shows the user's recent posted requests directly on the profile page with status badges and tap-to-open details, plus a **View all** link to the full `RequestTrackingScreen`.
 - Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.
-- **Community Safety Guidelines** card.
-- **Reset Demo Data** and **Clear All Local Posts** controls with confirmation dialogs.
+- **Community Safety Guidelines** card, Firebase cloud database status indicator, and **Reset Demo Data** / **Clear All Local Posts** controls with confirmation dialogs.
 
 ### 6. Automated Tests & Verification
 - Unit tests for model JSON serialization & fallback parsing (`test/models_test.dart`).
@@ -303,7 +302,9 @@ flowchart LR
   "displayName": "Sanju Neighbor",
   "neighborhood": "Greenview Heights",
   "bio": "Happy to lend a hand with errands, tutoring, and tech help.",
-  "skills": ["Groceries & Errands", "Tutoring & Mentoring", "Tech Help"]
+  "skills": ["Groceries & Errands", "Tutoring & Mentoring", "Tech Help"],
+  "avatarPresetId": "initials | helper | community | star | shield | home",
+  "photoUrl": "https://example.com/avatar.png (optional)"
 }
 
 // helpria_settings_v1

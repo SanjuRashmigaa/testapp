@@ -5,6 +5,7 @@ import 'providers/helpria_controller.dart';
 import 'screens/activity_screen.dart';
 import 'screens/create_request_screen.dart';
 import 'screens/feed_screen.dart';
+import 'screens/home_dashboard_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -115,17 +116,29 @@ class _HelpriaAppState extends State<HelpriaApp> {
           );
         } else {
           final destinations = <Widget>[
+            HomeDashboardScreen(
+              controller: _controller,
+              onBrowseRequests: () => _goToTab(1),
+              onPostRequest: () => _goToTab(2),
+              onOfferHelp: () {
+                _controller.clearFilters();
+                _controller.setOpenOnly(true);
+                _goToTab(1);
+              },
+              onOpenActivity: () => _goToTab(3),
+              onOpenProfile: () => _goToTab(4),
+            ),
             FeedScreen(
               controller: _controller,
-              onCreateTap: () => _goToTab(1),
+              onCreateTap: () => _goToTab(2),
             ),
             CreateRequestScreen(
               controller: _controller,
-              onSaved: () => _goToTab(0),
+              onSaved: () => _goToTab(1),
             ),
             ActivityScreen(
               controller: _controller,
-              onCreateTap: () => _goToTab(1),
+              onCreateTap: () => _goToTab(2),
             ),
             ProfileScreen(
               controller: _controller,
@@ -152,9 +165,14 @@ class _HelpriaAppState extends State<HelpriaApp> {
                 onDestinationSelected: _goToTab,
                 destinations: const [
                   NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home_rounded),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(
                     icon: Icon(Icons.explore_outlined),
                     selectedIcon: Icon(Icons.explore_rounded),
-                    label: 'Feed',
+                    label: 'Requests',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.add_circle_outline_rounded),

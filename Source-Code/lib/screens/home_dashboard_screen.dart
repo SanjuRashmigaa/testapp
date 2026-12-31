@@ -8,6 +8,7 @@ import '../widgets/dashboard_feature_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/helpria_logo.dart';
 import '../widgets/request_card.dart';
+import '../widgets/request_filter_sheet.dart';
 import '../widgets/section_header.dart';
 import 'request_detail_screen.dart';
 
@@ -47,6 +48,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   void _clearSearch() {
     _searchController.clear();
+    widget.controller.clearFilters();
     setState(() => _selectedCategory = null);
   }
 
@@ -58,7 +60,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final profile = controller.profile;
 
     final query = _searchController.text.trim().toLowerCase();
-    final hasSearch = query.isNotEmpty || _selectedCategory != null;
+    final hasSearch = query.isNotEmpty ||
+        _selectedCategory != null ||
+        controller.activeFilterCount > 0;
 
     final availableRequests = controller.requests.where((r) {
       if (r.status == RequestStatus.draft) return false;
@@ -66,7 +70,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           r.neighborhood.toLowerCase() != profile.neighborhood.toLowerCase()) {
         return false;
       }
-      if (_selectedCategory != null && r.category != _selectedCategory) {
+      if (controller.selectedLocation != null &&
+          r.neighborhood.toLowerCase() !=
+              controller.selectedLocation!.toLowerCase()) {
+        return false;
+      }
+      final activeCategory = _selectedCategory ?? controller.selectedCategory;
+      if (activeCategory != null && r.category != activeCategory) {
+        return false;
+      }
+      if (controller.selectedUrgency != null &&
+          r.urgency != controller.selectedUrgency) {
+        return false;
+      }
+      if (controller.selectedStatus != null &&
+          r.status != controller.selectedStatus) {
         return false;
       }
       if (query.isNotEmpty) {
@@ -244,10 +262,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             title: 'Community Help Requests',
             subtitle:
                 '${availableRequests.length} ${availableRequests.length == 1 ? 'request' : 'requests'} available',
-            trailing: TextButton(
-              onPressed: widget.onBrowseRequests,
-              child: const Text(
-                'Filter',
+            trailing: TextButton.icon(
+              onPressed: () => showRequestFilterSheet(
+                context: context,
+                controller: controller,
+              ),
+              icon: Badge(
+                isLabelVisible: controller.activeFilterCount > 0,
+                label: Text('${controller.activeFilterCount}'),
+                backgroundColor: AppColors.urgentRed,
+                child: const Icon(Icons.tune_rounded, size: 18),
+              ),
+              label: const Text(
+                'Filters',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),

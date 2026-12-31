@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/helpria_logo.dart';
 import '../widgets/request_card.dart';
+import '../widgets/request_filter_sheet.dart';
 import '../widgets/section_header.dart';
 import 'request_detail_screen.dart';
 
@@ -34,76 +35,9 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   void _openUrgencyFilterSheet() {
-    showModalBottomSheet<void>(
+    showRequestFilterSheet(
       context: context,
-      showDragHandle: true,
-      builder: (context) {
-        final selected = widget.controller.selectedUrgency;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Filter requests',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  child: SwitchListTile(
-                    title: const Text(
-                      'Show open requests only',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text('Hide in-progress and resolved posts'),
-                    value: widget.controller.openOnly,
-                    onChanged: (value) {
-                      widget.controller.setOpenOnly(value);
-                      Navigator.pop(context);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Urgency level',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('Any'),
-                      selected: selected == null,
-                      onSelected: (_) {
-                        widget.controller.setUrgencyFilter(null);
-                        Navigator.pop(context);
-                      },
-                    ),
-                    ...HelpUrgency.values.map(
-                      (u) => ChoiceChip(
-                        label: Text(u.label),
-                        selected: selected == u,
-                        onSelected: (_) {
-                          widget.controller.setUrgencyFilter(u);
-                          Navigator.pop(context);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      controller: widget.controller,
     );
   }
 
@@ -114,9 +48,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final colors = theme.colorScheme;
     final items = controller.filteredRequests;
     final hasActiveFilters = controller.searchQuery.isNotEmpty ||
-        controller.selectedCategory != null ||
-        controller.selectedUrgency != null ||
-        controller.openOnly;
+        controller.activeFilterCount > 0;
 
     return Scaffold(
       appBar: PreferredSize(
@@ -187,8 +119,8 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                     onPressed: _openUrgencyFilterSheet,
                     icon: Badge(
-                      isLabelVisible: controller.selectedUrgency != null ||
-                          controller.openOnly,
+                      isLabelVisible: controller.activeFilterCount > 0,
+                      label: Text('${controller.activeFilterCount}'),
                       backgroundColor: AppColors.urgentRed,
                       child: const Icon(Icons.tune_rounded, size: 21),
                     ),
@@ -280,6 +212,39 @@ class _FeedScreenState extends State<FeedScreen> {
                       ],
                     ),
                   ),
+                  if (controller.activeFilterCount > 0) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (controller.selectedLocation != null)
+                          InputChip(
+                            avatar: const Icon(Icons.location_on_outlined, size: 15),
+                            label: Text(controller.selectedLocation!),
+                            onDeleted: () => controller.setLocationFilter(null),
+                          ),
+                        if (controller.selectedCategory != null)
+                          InputChip(
+                            avatar: Icon(controller.selectedCategory!.icon, size: 15),
+                            label: Text(controller.selectedCategory!.label),
+                            onDeleted: () => controller.setCategoryFilter(null),
+                          ),
+                        if (controller.selectedUrgency != null)
+                          InputChip(
+                            avatar: const Icon(Icons.priority_high_rounded, size: 15),
+                            label: Text('Urgency: ${controller.selectedUrgency!.label}'),
+                            onDeleted: () => controller.setUrgencyFilter(null),
+                          ),
+                        if (controller.selectedStatus != null)
+                          InputChip(
+                            avatar: const Icon(Icons.task_alt_rounded, size: 15),
+                            label: Text('Status: ${controller.selectedStatus!.label}'),
+                            onDeleted: () => controller.setStatusFilter(null),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   SectionHeader(
                     title: hasActiveFilters

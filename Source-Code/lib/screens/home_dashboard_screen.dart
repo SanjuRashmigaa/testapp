@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/dashboard_feature_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/helpria_logo.dart';
+import '../widgets/offer_help_sheet.dart';
 import '../widgets/request_card.dart';
 import '../widgets/request_filter_sheet.dart';
 import '../widgets/section_header.dart';
@@ -354,23 +355,51 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             )
           else
             ...availableRequests.map(
-              (req) => RequestCard(
-                request: req,
-                offerCount: controller.offersForRequest(req.id).length,
-                isBookmarked: controller.isBookmarked(req.id),
-                isFlagged: controller.isFlagged(req.id),
-                onBookmarkToggle: () => controller.toggleBookmark(req.id),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => RequestDetailScreen(
-                        requestId: req.id,
-                        controller: controller,
+              (req) {
+                final isAvailable = !controller.isOwnedByMe(req) &&
+                    (req.status == RequestStatus.open ||
+                        req.status == RequestStatus.inProgress);
+                final hasMyOffer = controller.hasActiveOfferFromMe(req.id);
+                return RequestCard(
+                  request: req,
+                  offerCount: controller.offersForRequest(req.id).length,
+                  isBookmarked: controller.isBookmarked(req.id),
+                  isFlagged: controller.isFlagged(req.id),
+                  hasMyOffer: hasMyOffer,
+                  onOfferHelp: isAvailable && !hasMyOffer
+                      ? () => showOfferHelpSheet(
+                            context: context,
+                            controller: controller,
+                            request: req,
+                          )
+                      : null,
+                  onWithdrawOffer: isAvailable && hasMyOffer
+                      ? () async {
+                          await controller.withdrawMyOffer(req.id);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                              ..clearSnackBars()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text('Your offer was withdrawn.'),
+                                ),
+                              );
+                          }
+                        }
+                      : null,
+                  onBookmarkToggle: () => controller.toggleBookmark(req.id),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RequestDetailScreen(
+                          requestId: req.id,
+                          controller: controller,
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                );
+              },
             ),
         ],
       ),

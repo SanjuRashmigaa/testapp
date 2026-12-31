@@ -106,7 +106,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 
 ### 7. My Activity (`ActivityScreen`)
 - Three-tab view tracking:
-  - **Posted:** Requests created by the local user, with inline **Edit** and **Delete** (with confirmation dialog & **Undo** restore) buttons.
+  - **Posted:** Requests created by the local user, with inline **Status chips (`Open` / `In Progress` / `Completed`)**, **Edit**, and **Delete** (with confirmation dialog & **Undo** restore) buttons.
   - **Helping:** Requests where the user has an active offer.
   - **Saved:** Bookmarked requests.
 - Ownership checks (`editOwnRequest`, `deleteOwnRequest`) prevent modifying or deleting another neighbor's request.

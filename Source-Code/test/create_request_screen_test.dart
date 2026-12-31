@@ -31,26 +31,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Submit empty form to trigger validation
+    // Submit empty form to trigger validation even for off-screen top fields
     final submitButton = find.byKey(const Key('submit-request-button'));
-    await tester.scrollUntilVisible(
-      submitButton,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 
-    // Scroll back up to verify validation message on title field
-    final titleField = find.byKey(const Key('request-title-field'));
-    await tester.scrollUntilVisible(
-      titleField,
-      -200,
-      scrollable: find.byType(Scrollable).first,
+    expect(
+      find.text('Please enter a brief title for your request.'),
+      findsOneWidget,
     );
-    expect(find.text('Please enter a brief title for your request.'), findsOneWidget);
+    expect(
+      find.text('Please describe what kind of help is needed.'),
+      findsOneWidget,
+    );
 
     // Fill title and description
+    final titleField = find.byKey(const Key('request-title-field'));
+    await tester.ensureVisible(titleField);
     await tester.enterText(titleField, 'Help carry drinking water cans');
     await tester.enterText(
       find.byKey(const Key('request-description-field')),
@@ -59,39 +57,23 @@ void main() {
 
     // Select category chip (Elderly Care)
     final categoryChip = find.widgetWithText(ChoiceChip, 'Elderly Care');
-    await tester.scrollUntilVisible(
-      categoryChip,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(categoryChip);
     await tester.tap(categoryChip);
     await tester.pumpAndSettle();
 
     // Select urgency level (High)
     final highSegment = find.text('High');
-    await tester.scrollUntilVisible(
-      highSegment,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(highSegment);
     await tester.tap(highSegment);
     await tester.pumpAndSettle();
 
     // Update location
     final locationField = find.byKey(const Key('request-location-field'));
-    await tester.scrollUntilVisible(
-      locationField,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(locationField);
     await tester.enterText(locationField, 'Maple Avenue, Block A');
 
     // Submit form
-    await tester.scrollUntilVisible(
-      submitButton,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 

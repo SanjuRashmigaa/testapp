@@ -139,9 +139,11 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
 
     final formContent = Form(
       key: _formKey,
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           if (!_isEditing) ...[
             Text(
               'Ask your community',
@@ -471,6 +473,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             label: Text(_isEditing ? 'Save Changes' : 'Post Help Request'),
           ),
         ],
+        ),
       ),
     );
 

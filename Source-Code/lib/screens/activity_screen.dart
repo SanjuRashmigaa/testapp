@@ -6,6 +6,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/offer_help_sheet.dart';
 import '../widgets/request_card.dart';
 import 'create_request_screen.dart';
+import 'my_offers_screen.dart';
 import 'request_detail_screen.dart';
 
 class ActivityScreen extends StatelessWidget {
@@ -27,6 +28,21 @@ class ActivityScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('My Activity'),
           surfaceTintColor: Colors.transparent,
+          actions: [
+            TextButton.icon(
+              key: const Key('open-my-offers-button'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MyOffersScreen(controller: controller),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.handshake_outlined, size: 18),
+              label: Text('My Offers (${controller.myOffers.length})'),
+            ),
+            const SizedBox(width: 6),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(

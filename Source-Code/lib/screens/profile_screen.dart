@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import 'logout_screen.dart';
+import 'my_offers_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -193,6 +194,39 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            child: ListTile(
+              key: const Key('profile-my-offers-tile'),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.handshake_outlined,
+                  color: colors.primary,
+                  size: 20,
+                ),
+              ),
+              title: const Text(
+                'My Offers',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${controller.myOffers.length} submitted • ${controller.myActiveOffersCount} active',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MyOffersScreen(controller: controller),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),

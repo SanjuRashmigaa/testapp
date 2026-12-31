@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:helpria/app.dart';
 import 'package:helpria/providers/helpria_controller.dart';
 import 'package:helpria/services/local_storage_service.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -28,8 +29,21 @@ void main() {
     expect(find.text('Browse Help Requests'), findsOneWidget);
     expect(find.text('Post Request'), findsOneWidget);
     expect(find.text('Offer Help'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('My Activity'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('My Activity'), findsOneWidget);
     expect(find.text('Profile & Safety'), findsOneWidget);
+
+    // Scroll back up to top of Home Dashboard
+    await tester.scrollUntilVisible(
+      find.text('Offer Help'),
+      -120,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     // Verify five bottom navigation items
     expect(find.text('Home'), findsOneWidget);

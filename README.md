@@ -1,6 +1,6 @@
-# RainWater Calculator
+# Helpria — Local Community Help Requests
 
-> An offline-first **Flutter** mobile and web application designed to help households estimate rooftop rainwater harvesting potential and plan suitable water storage tank capacities.
+> An offline-first **Flutter** Android mobile application that connects neighbors to post, discover, and respond to local community help requests — built with Material 3 light/dark themes and local persistence.
 
 ---
 
@@ -8,87 +8,104 @@
 
 | Field | Value |
 |---|---|
-| **Project Name** | RainWater Calculator (`rainwater_calculator`) |
-| **Package / Application ID** | `com.example.rainwater_calculator` |
+| **Project Name** | Helpria (`helpria`) |
+| **Package / Application ID** | `com.helpria.community` |
 | **Version** | `1.0.0+1` |
-| **Platform Targets** | Android, Web |
+| **Platform** | Android (Flutter) |
 | **Repository URL** | https://github.com/SanjuRashmigaa/testapp.git |
 | **Author / Maintainer** | SanjuRashmigaa (`sanjurashmigaa.26bscit@kprcas.ac.in`) |
-| **Framework & Language** | Flutter / Dart (`sdk: ^3.14.3`) |
-| **UI System** | Material 3 (`material_ui: ^1.14.0`), Light & Dark Mode (System default) |
-| **Persistence** | Local / Offline-first (`shared_preferences: ^2.5.3` declared; schema planned) |
+| **Framework & Language** | Flutter / Dart (`sdk: '>=3.4.0 <4.0.0'`) |
+| **UI System** | Material 3 (`useMaterial3: true`), System / Light / Dark Mode |
+| **State Management** | `ChangeNotifier` (`HelpriaController`) + `ListenableBuilder` |
+| **Local Storage / DB** | `shared_preferences: ^2.3.3` (JSON-serialized, app-sandboxed) |
 | **Java / JVM Target** | Java 17 (`JVM_17`) |
-| **Project Status** | In Progress — App shell & navigation implemented; feature screens in scaffold stage |
+| **Project Status** | Functional Offline-First Prototype (Seeded local data; no backend required) |
 | **Publishing Visibility** | Private package (`publish_to: 'none'`) |
 
 ---
 
 ## Overview
 
-**RainWater Calculator** is a cross-platform Flutter application focused on practical rooftop rainwater harvesting planning. Many households lack a quick, accessible way to estimate how much rainwater their roof can collect across rainfall seasons or what storage tank capacity best fits their usage.
+**Helpria** is an Android mobile application designed to make everyday neighborhood mutual aid simple, fast, and safe. Whether a senior citizen needs groceries picked up, a neighbor needs a prescription collected, someone has a sudden car battery issue, or a student wants evening tutoring, **Helpria** gives local communities a structured place to post help requests and offer assistance.
 
-The application follows an **offline-first, Material 3** design with four primary sections accessed via a persistent bottom navigation bar (`Home`, `Calculate`, `History`, `Guide`). In its current state, the project provides the complete Flutter application shell, theming (`light` and `dark`), dashboard entry screen, navigation structure, widget test baseline, and Android/Web build configuration. The interactive calculator engine, saved calculation history, and detailed harvesting guide are scaffolded and ready for incremental implementation.
+This edition runs completely **offline-first** using `SharedPreferences` local storage with realistic pre-seeded sample requests so the app is immediately usable on first launch — no login wall, no cloud dependencies, and no `INTERNET` permission required in the release manifest. Users can browse, search, filter by category/urgency/neighborhood, post and edit their own requests, offer or withdraw help, bookmark important posts, flag unsafe content locally, customize their neighbor profile, and toggle Light/Dark/System themes.
 
 ---
 
 ## Objectives
 
-1. **Simplify Harvesting Estimation:** Provide an intuitive calculator workflow to estimate rooftop rainwater collection volume based on roof area, surface runoff coefficient, and rainfall input.
-2. **Support Storage Planning:** Recommend suitable water storage tank capacities based on estimated harvestable volume and household needs.
-3. **Enable Offline-First Usage:** Run reliably without requiring internet connectivity, user accounts, or external cloud backends.
-4. **Preserve Calculation History:** Allow users to save, review, compare, and delete past calculations locally on their device.
-5. **Educate Users:** Offer a concise, practical guide covering rainwater harvesting fundamentals, filtration, first-flush systems, and tank maintenance.
-6. **Maintain Clean Engineering Practices:** Organize code into modular folders, enforce lint rules with `flutter_lints`, support Material 3 light/dark themes, and track milestones cleanly in Git.
+1. **Streamline Neighborhood Help Coordination:** Replace scattered group chats with structured help request cards containing category, urgency, neighborhood, timeframe, and clear status.
+2. **Encourage Safe & Fast Responses:** Give helpers a one-tap detail view with an inline **Offer to Help** sheet, status timeline (`Open → In Progress → Resolved`), and built-in community safety tips.
+3. **Operate Reliably Offline:** Persist all requests, offers, bookmarks, flags, profile data, and preferences locally on the device without needing constant network connectivity.
+4. **Prioritize Privacy & Simplicity:** Avoid collecting unnecessary personal data, require zero sensitive runtime permissions, and prevent accidental sharing of sensitive info with in-app privacy hints.
+5. **Maintain Clean Engineering Standards:** Use modular folders (`core/`, `models/`, `providers/`, `screens/`, `services/`, `theme/`, `utils/`, `widgets/`), strict lint rules (`flutter_lints`), and automated unit & widget tests.
 
 ---
 
 ## End-Users and Capabilities
 
-| End-User Group | Primary Needs | Current Capabilities | Planned Capabilities |
-|---|---|---|---|
-| **Homeowners & Households** | Estimate rainwater savings and choose a tank size | Open app, view dashboard hero card, navigate to Calculator/History/Guide | Enter roof dimensions, select roof material, get estimated liters and tank recommendation |
-| **Building / Facility Managers** | Compare collection potential across different roofs | View app shell & light/dark themed UI | Save and compare multiple named rooftop calculations in History |
-| **Students & Educators** | Learn basic rainwater harvesting concepts | Navigate to the Guide tab | Browse structured formulas, runoff coefficient tables, and maintenance tips |
-| **Sustainability Enthusiasts** | Track planning estimates offline | Use app with zero network permissions or login required | Export/share calculation summaries and review seasonal breakdowns |
+| End-User Group | Primary Needs | Capabilities in Helpria |
+|---|---|---|
+| **Neighbors Requesting Help** | Ask nearby residents for quick assistance | Post validated requests with category, urgency, area, timeframe & drop-off note; edit, resolve, reopen, or delete own posts |
+| **Community Volunteers / Helpers** | Find urgent local needs they can support | Browse & search feed; filter by category, urgency, open-only, or neighborhood; submit or withdraw help offers; track active offers under **Activity → Helping** |
+| **Senior Citizens & Caregivers** | Simple, readable, accessible interface | High-contrast Material 3 UI, Light/Dark modes, large clear touch targets, saved bookmarks for quick access |
+| **Neighborhood Organizers** | Keep community posts safe & accurate | Copy formatted summaries for sharing (`Clipboard`); flag suspicious/unsafe posts locally; manage demo/local data from **Profile & Safety** |
 
 ---
 
 ## Implemented Features
 
-### Currently Implemented
-- **Material 3 App Shell (`RainWaterApp`):** Configured with `ThemeMode.system`, supporting both light and dark palettes seeded from `#177B86` (`AppTheme.light` and `AppTheme.dark`).
-- **Persistent Bottom Navigation (`NavigationBar` + `IndexedStack`):** Smooth tab switching across four destinations while preserving widget state:
-  - `Home` (`DashboardScreen`)
-  - `Calculate` (`CalculatorScreen`)
-  - `History` (`HistoryScreen`)
-  - `Guide` (`GuideScreen`)
-- **Dashboard Screen (`DashboardScreen`):** Displays the `RainWater` header, `Collection planner` subtitle, a gradient call-to-action card (`Estimate your rainwater potential`), and a **Start calculation** button that jumps directly to the `Calculate` tab.
-- **Modular Project Skeleton:** Pre-organized directories inside `Source-Code/lib/` (`core/`, `models/`, `providers/`, `routes/`, `screens/`, `services/`, `theme/`, `utils/`, `widgets/`).
-- **Android & Web Project Setup:** Configured Gradle Kotlin DSL (`android/app/build.gradle.kts`) targeting Java 17, `MainActivity.kt`, and Web manifest (`web/manifest.json`).
-- **Baseline Widget Test:** `test/widget_test.dart` verifies that the app shell renders the title and navigation labels (`RainWater`, `Calculate`, `History`, `Guide`).
+### 1. Community Help Feed (`FeedScreen`)
+- **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
+- **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
+- **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).
+- **Rich Request Cards (`RequestCard`):** Shows category pill, urgency badge, status badge, neighborhood, timeframe, relative timestamp (`timeAgo`), offer count, bookmark toggle, and local safety flag indicator.
 
-### Scaffolded / Pending Implementation
-- **Calculator Screen (`CalculatorScreen`):** Currently a placeholder (`AppBar` + centered text). Input forms, validation, runoff coefficients, calculation logic, and tank recommendation output are not yet implemented.
-- **History Screen (`HistoryScreen`):** Currently a placeholder showing `No saved calculations`. Local persistence via `shared_preferences`, list rendering, and delete/clear actions are not yet wired.
-- **Guide Screen (`GuideScreen`):** Currently a placeholder showing `Harvesting tips`. Structured educational content and checklists are pending.
-- **Custom Launcher Icon:** `flutter_launcher_icons` is configured in `pubspec.yaml` pointing to `../assets/icon.png`, which has not been added yet (default Flutter icon remains active).
-- **Release Signing:** Release APK build currently uses Flutter's debug signing configuration; a production keystore is pending.
+### 2. Create & Edit Request (`CreateRequestScreen`)
+- Full validated form supporting both **new posts** and **editing** existing requests owned by the user.
+- Inputs for title (5–80 chars), category chips, urgency segmented selector, description (15–600 chars), neighborhood, preferred timeframe, and optional drop-off/contact note.
+- Inline **Privacy Tip** reminding users not to post OTPs, IDs, or sensitive access details.
+
+### 3. Request Detail, Offers & Status Timeline (`RequestDetailScreen`)
+- Full description, neighborhood, timeframe, optional contact note, and requester metadata.
+- Visual **Status Timeline** (`Open → In Progress → Resolved`, or `Cancelled`).
+- **Offer to Help** modal bottom sheet for neighbors; automatically advances `Open` requests to `In Progress`.
+- **Withdraw My Offer** option; automatically returns request to `Open` when no other active offers remain.
+- **Owner Controls:** Edit, delete (with confirmation dialog), mark as resolved, or reopen.
+- **Copy Summary / Share** to clipboard and **Report / Flag** safety dialog (persisted locally).
+
+### 4. My Activity (`ActivityScreen`)
+- Three-tab view tracking:
+  - **Posted:** Requests created by the local user.
+  - **Helping:** Requests where the user has an active offer.
+  - **Saved:** Bookmarked requests.
+
+### 5. Profile, Preferences & Safety (`ProfileScreen`)
+- Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
+- Personal activity counters (`Posted`, `Helping`, `Saved`).
+- Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.
+- **Community Safety Guidelines** card.
+- **Reset Demo Data** and **Clear All Local Posts** controls with confirmation dialogs.
+
+### 6. Automated Tests
+- Unit tests for model JSON serialization & fallback parsing (`test/models_test.dart`).
+- Unit tests for form input validators (`test/validators_test.dart`).
+- Unit tests for controller state transitions, offers, bookmarks, flags, and filters (`test/controller_test.dart`).
+- Widget test verifying app shell rendering and bottom-bar tab navigation (`test/widget_test.dart`).
 
 ---
 
 ## Technical Stack
 
-| Category | Technology / Package | Version / Configuration |
+| Category | Technology / Package | Version / Purpose |
 |---|---|---|
-| **Framework** | Flutter | Uses Dart SDK `^3.14.3` |
-| **Language** | Dart | `^3.14.3` |
-| **UI Library** | `material_ui` (Material 3) | `^1.14.0` |
-| **Local Storage** | `shared_preferences` | `^2.5.3` *(installed, not yet wired)* |
-| **Icons Tooling** | `flutter_launcher_icons` | `^0.14.3` *(dev dependency)* |
-| **Static Analysis / Linting** | `flutter_lints` | `^6.0.0` via `analysis_options.yaml` |
-| **Testing** | `flutter_test` | Flutter SDK bundled |
-| **Android Build** | Gradle Kotlin DSL (`build.gradle.kts`), Kotlin | Java 17 / `JVM_17` |
-| **Web Support** | Flutter Web (`web/index.html`, `web/manifest.json`) | Standalone portrait PWA manifest |
+| **Framework & Language** | Flutter / Dart | `sdk: '>=3.4.0 <4.0.0'` |
+| **UI Design System** | Material 3 (`package:flutter/material.dart`) | Seed palette `#0F766E` (teal) & `#D97706` (amber), light & dark themes |
+| **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`) |
+| **Local Storage** | `shared_preferences` | `^2.3.3` — persistent JSON storage on device |
+| **Linting / Static Analysis** | `flutter_lints` | `^5.0.0` via `analysis_options.yaml` |
+| **Testing** | `flutter_test` | Unit & widget testing with mocked `SharedPreferences` |
+| **Android Build** | Gradle 8.11.1, AGP 8.9.1, Kotlin 2.1.0 | Java 17 / `JVM_17`, `com.helpria.community` |
 | **Version Control** | Git & GitHub | `https://github.com/SanjuRashmigaa/testapp.git` |
 
 ---
@@ -99,101 +116,141 @@ The application follows an **offline-first, Material 3** design with four primar
 
 ```mermaid
 flowchart TD
-    Main["lib/main.dart<br/>runApp(RainWaterApp)"] --> App["lib/app.dart<br/>RainWaterApp (StatefulWidget)"]
+    Main["lib/main.dart<br/>runApp(HelpriaApp)"] --> App["lib/app.dart<br/>HelpriaApp + NavigationBar (4 Tabs)"]
+    App --> Ctrl["lib/providers/helpria_controller.dart<br/>HelpriaController (ChangeNotifier)"]
     App --> Theme["lib/theme/app_theme.dart<br/>AppTheme (Light & Dark Material 3)"]
-    App --> Nav["Scaffold + IndexedStack<br/>NavigationBar (4 Tabs)"]
 
-    Nav --> Home["DashboardScreen<br/>(Implemented)"]
-    Nav --> Calc["CalculatorScreen<br/>(Scaffolded)"]
-    Nav --> Hist["HistoryScreen<br/>(Scaffolded)"]
-    Nav --> Guide["GuideScreen<br/>(Scaffolded)"]
+    App --> Feed["FeedScreen<br/>(Search, Filter, Cards)"]
+    App --> Create["CreateRequestScreen<br/>(Create / Edit Form)"]
+    App --> Activity["ActivityScreen<br/>(Posted / Helping / Saved)"]
+    App --> Profile["ProfileScreen<br/>(Profile, Theme, Safety)"]
 
-    Home -- "onCalculate callback" --> Calc
+    Feed --> Detail["RequestDetailScreen<br/>(Timeline, Offers, Flag)"]
+    Activity --> Detail
 
-    Calc -. "Planned" .-> Service["lib/services/<br/>Calculation & Storage Service"]
-    Hist -. "Planned" .-> Service
-    Service -. "Planned" .-> Model["lib/models/<br/>Calculation Record Model"]
-    Service -. "Planned" .-> Prefs["SharedPreferences<br/>(Local JSON Storage)"]
+    Ctrl --> Storage["lib/services/local_storage_service.dart<br/>LocalStorageService"]
+    Storage --> Seed["lib/services/seed_data.dart<br/>SeedData"]
+    Storage --> Prefs["SharedPreferences<br/>(App-Sandboxed JSON)"]
 ```
 
-### Target End-to-End User Workflow
+### End-to-End Request & Help Workflow
 
 ```mermaid
 flowchart LR
-    Open["Launch App"] --> Dash["Home Dashboard"]
-    Dash --> Start["Tap 'Start calculation'"]
-    Start --> Input["Enter Roof Area, Rainfall & Roof Type<br/>(Planned)"]
-    Input --> Validate{"Valid Input?"}
-    Validate -- "No" --> Error["Show Inline Validation Message"]
-    Error --> Input
-    Validate -- "Yes" --> Compute["Compute Harvestable Volume<br/>& Recommended Tank Size"]
-    Compute --> Save["Save Record Locally<br/>(SharedPreferences)"]
-    Save --> History["Review / Delete in History Tab"]
-    Dash --> Guide["Read Harvesting Guide Tab"]
+    Open["Open Helpria"] --> Browse["Browse / Filter Feed"]
+    Browse --> Post["Post New Request<br/>(Validated Form)"]
+    Post --> FeedLive["Listed as 'Open'"]
+    Browse --> Detail["Open Request Details"]
+    Detail --> Offer["Submit 'Offer to Help'"]
+    Offer --> InProg["Status -> 'In Progress'"]
+    InProg --> Resolve["Owner Marks 'Resolved'"]
+    InProg --> Withdraw["Helper Withdraws<br/>(Returns to 'Open')"]
+    Detail --> Flag["Report / Flag Locally"]
 ```
 
-### Source Folder Structure (`Source-Code/lib/`)
+### Project Folder Structure
 
 ```text
-Source-Code/lib/
-├── main.dart                     # Application entry point
-├── app.dart                      # RainWaterApp root widget & bottom navigation
-├── theme/
-│   └── app_theme.dart            # Material 3 light/dark ThemeData (seed: #177B86)
-├── screens/
-│   ├── dashboard_screen.dart     # Home dashboard with CTA card
-│   ├── calculator_screen.dart    # Calculator screen (placeholder)
-│   ├── history_screen.dart       # Saved history screen (placeholder)
-│   └── guide_screen.dart         # Water harvesting guide screen (placeholder)
-├── core/                         # Reserved for constants & shared configs
-├── models/                       # Reserved for data models (e.g., calculation record)
-├── providers/                    # Reserved for state management classes
-├── routes/                       # Reserved for navigation helpers
-├── services/                     # Reserved for calculation & local storage services
-├── utils/                        # Reserved for formatters & validators
-└── widgets/                      # Reserved for reusable UI components
+.
+├── Source-Code/
+│   ├── android/                  # Gradle Kotlin DSL, Manifest, MainActivity, resources
+│   ├── lib/
+│   │   ├── main.dart             # App entry point
+│   │   ├── app.dart              # Root HelpriaApp shell & bottom navigation
+│   │   ├── core/constants.dart   # App constants, storage keys, validation limits
+│   │   ├── theme/app_theme.dart  # Material 3 light & dark ThemeData
+│   │   ├── models/               # HelpRequest, HelpOffer, RequestFlag, UserProfile, AppSettings
+│   │   ├── providers/            # HelpriaController (ChangeNotifier)
+│   │   ├── services/             # LocalStorageService, SeedData
+│   │   ├── utils/                # Validators, Formatters
+│   │   ├── widgets/              # RequestCard, StatusBadge, UrgencyBadge, CategoryPill, EmptyState
+│   │   └── screens/              # Feed, Create, Detail, Activity, Profile
+│   ├── test/                     # Unit & widget test suites
+│   ├── analysis_options.yaml     # Dart/Flutter lint configuration
+│   └── pubspec.yaml              # Dependencies & package metadata
+├── apk/                          # Output location for built APKs (git-ignored)
+├── assets/                       # Documentation screenshots & media
+└── README.md                     # Project documentation
 ```
 
 ---
 
 ## Database and Storage Schemas
 
-### Current State
-- **Cloud Database:** None. There is no Firebase, Firestore, Supabase, REST API, or SQL server connected to this project.
-- **Local Database Status:** `shared_preferences: ^2.5.3` is already included in `pubspec.yaml`, and no read/write calls are wired yet in the Dart source code.
+**Helpria** uses **local app-sandboxed JSON storage** via `SharedPreferences` (no remote SQL or cloud database required in this offline-first release). On first launch, `SeedData` populates realistic sample community requests and offers. All decoders safely skip malformed entries and fall back to defaults if JSON is corrupted.
 
-### Planned Local Storage Schema (`SharedPreferences`)
+### Local Storage Keys
 
-When persistence is implemented in upcoming milestones, all records will be stored locally on the device as serialized JSON:
-
-| Storage Key | Type | Purpose |
+| Key | Value Type | Description |
 |---|---|---|
-| `rwc_calculations_v1` | `String` (JSON array) | Stores saved rooftop rainwater calculation records |
-| `rwc_settings_v1` | `String` (JSON object) | Stores user preferences (units, theme mode override, default runoff coefficient) |
+| `helpria_requests_v1` | JSON Array string | All local community help requests |
+| `helpria_offers_v1` | JSON Array string | All neighbor offers linked to `requestId` |
+| `helpria_bookmarks_v1` | `List<String>` | IDs of bookmarked/saved requests |
+| `helpria_flags_v1` | JSON Array string | Local safety flags submitted for requests |
+| `helpria_profile_v1` | JSON Object string | Local user profile & volunteer skills |
+| `helpria_settings_v1` | JSON Object string | Theme mode, urgent highlight, neighborhood-only filter |
 
-#### Planned Record Shape (`rwc_calculations_v1` item)
+### `HelpRequest` Schema (`helpria_requests_v1` item)
 
 ```json
 {
-  "id": "string (UUID or timestamp-based ID)",
-  "title": "string (e.g., Main House Roof)",
-  "roofAreaSqM": 120.0,
-  "roofType": "concrete | metal | tile | asbestos",
-  "runoffCoefficient": 0.85,
-  "rainfallMm": 850.0,
-  "harvestableLiters": 86700.0,
-  "recommendedTankLiters": 10000,
-  "createdAt": "ISO-8601 timestamp string"
+  "id": "req-101",
+  "title": "Pick up prescription from Apollo Pharmacy",
+  "description": "Need a neighbor to pick up a paid prescription slip...",
+  "category": "groceries | medical | elderlyCare | transport | repairs | tutoring | emergency",
+  "urgency": "low | medium | high | urgent",
+  "status": "open | inProgress | resolved | cancelled",
+  "neighborhood": "Greenview Heights",
+  "timeframe": "Today, before 7:00 PM",
+  "requesterId": "neighbor-meena",
+  "requesterName": "Meena R.",
+  "createdAt": "2026-12-31T10:30:00.000Z",
+  "contactNote": "Leave at Block B reception; optional",
+  "updatedAt": "2026-12-31T11:00:00.000Z | null"
 }
 ```
 
-#### Planned Settings Shape (`rwc_settings_v1`)
+### `HelpOffer` Schema (`helpria_offers_v1` item)
 
 ```json
 {
-  "areaUnit": "sqm | sqft",
-  "rainfallUnit": "mm | in",
-  "themeMode": "system | light | dark"
+  "id": "off-201",
+  "requestId": "req-102",
+  "helperId": "neighbor-karthik",
+  "helperName": "Karthik V.",
+  "message": "Heading to the market around 9 AM Sunday.",
+  "status": "offered | accepted | completed | withdrawn",
+  "createdAt": "2026-12-31T09:00:00.000Z"
+}
+```
+
+### `RequestFlag` Schema (`helpria_flags_v1` item)
+
+```json
+{
+  "requestId": "req-103",
+  "reason": "Spam or misleading post",
+  "createdAt": "2026-12-31T11:10:00.000Z"
+}
+```
+
+### `UserProfile` & `AppSettings` Schemas
+
+```json
+// helpria_profile_v1
+{
+  "id": "local-user",
+  "displayName": "Sanju Neighbor",
+  "neighborhood": "Greenview Heights",
+  "bio": "Happy to lend a hand with errands, tutoring, and tech help.",
+  "skills": ["Groceries & Errands", "Tutoring & Mentoring", "Tech Help"]
+}
+
+// helpria_settings_v1
+{
+  "themeMode": "system | light | dark",
+  "urgentAlertsEnabled": true,
+  "neighborhoodOnly": false
 }
 ```
 
@@ -201,37 +258,36 @@ When persistence is implemented in upcoming milestones, all records will be stor
 
 ## Collection and Rules Summary
 
-Because the application is **offline-first with no cloud backend**, there are **no remote database collections or Firestore/RTDB security rules** deployed in this repository.
+Because Helpria is **offline-first**, there are **no cloud/Firestore collections or server-side security rules** deployed yet. All data lives inside the Android application sandbox.
 
-| Collection / Key | Scope | Access Control | Validation Rules (Planned) |
-|---|---|---|---|
-| `rwc_calculations_v1` | On-device local storage (`SharedPreferences`) | App-sandboxed local read/write only; no network sync | Positive numeric `roofAreaSqM > 0`; `rainfallMm >= 0`; `0 < runoffCoefficient <= 1.0`; non-empty sanitized `title` |
-| `rwc_settings_v1` | On-device local storage (`SharedPreferences`) | App-sandboxed local read/write only | Strict enum values for `areaUnit`, `rainfallUnit`, and `themeMode`; fallback to safe defaults if malformed |
-| Cloud / Remote Collections | *None configured* | N/A | Will require authenticated per-user rules if cloud sync is added in the future |
-
-### Repository & Data Handling Rules
-- Never commit secrets, API keys, keystores, or `android/local.properties`.
-- Never commit large generated binaries (`.apk` / `.aab`) unless explicitly requested.
-- Never commit local environment logs or personal machine artifacts.
+| Collection / Key | Access Scope | Enforced Validation & Integrity Rules |
+|---|---|---|
+| `helpria_requests_v1` | App-sandboxed local R/W | Required non-empty `id` & `title` (5–80 chars); description 15–600 chars; valid enum fallback for `category`, `urgency`, `status`; owner check (`requesterId == profile.id`) for Edit/Delete/Resolve UI |
+| `helpria_offers_v1` | App-sandboxed local R/W | Required `id` & `requestId`; offer message 8–300 chars; deleting a request cascades deletion of its offers, bookmarks, and flags |
+| `helpria_bookmarks_v1` | App-sandboxed local R/W | Deduplicated `Set<String>` of request IDs |
+| `helpria_flags_v1` | App-sandboxed local R/W | Reason selected from predefined `AppConstants.flagReasons`; one latest flag stored per `requestId` |
+| `helpria_profile_v1` | App-sandboxed local R/W | Display name 2–40 chars; bio ≤ 200 chars; safe fallback to `UserProfile.defaultProfile` |
+| `helpria_settings_v1` | App-sandboxed local R/W | Strict `ThemeMode` enum fallback to `ThemeMode.system` |
+| Remote / Cloud Collections | *None in v1.0.0* | When adding Firebase/Supabase later, enforce authenticated read/write rules restricting edits/deletes to `auth.uid == resource.data.requesterId` |
 
 ---
 
 ## Installation & Steps
 
 ### Prerequisites
-- **Flutter SDK** (supporting Dart `^3.14.3`)
-- **Android Studio / Android SDK & JDK 17** (for Android builds and emulator)
-- **Google Chrome** (optional, for quick Web preview)
+- **Flutter SDK** (stable 3.x supporting Dart `>=3.4.0 <4.0.0`)
+- **Android Studio / Android SDK & JDK 17**
+- **Android Emulator** or physical Android phone (USB debugging enabled)
 - **Git**
 
-### Setup & Run Locally
+### Run Locally
 
 ```powershell
 # 1. Clone the repository
 git clone https://github.com/SanjuRashmigaa/testapp.git
 cd testapp
 
-# 2. Navigate to the Flutter project directory
+# 2. Enter the Flutter app folder
 cd Source-Code
 
 # 3. Install dependencies
@@ -240,23 +296,18 @@ flutter pub get
 # 4. Run static analysis
 flutter analyze
 
-# 5. Run widget/unit tests
+# 5. Run unit & widget tests
 flutter test
 
-# 6. Preview on Web (Chrome)
-flutter run -d chrome --web-port=8080
-
-# 7. Run on a connected Android device or emulator
+# 6. Run on a connected Android device or emulator
 flutter run
 ```
-
-> **Note:** If you are using a local template copy where the Flutter app resides inside `Source-Code/`, always execute `flutter` commands from inside `Source-Code/`.
 
 ---
 
 ## Building and Installing the APK
 
-### 1. Build Debug APK (for quick testing)
+### 1. Build Debug APK
 ```powershell
 cd Source-Code
 flutter build apk --debug
@@ -270,9 +321,9 @@ flutter build apk --release
 ```
 Output: `Source-Code/build/app/outputs/flutter-apk/app-release.apk`
 
-Optionally copy to the `apk/` folder:
+Copy to the `apk/` folder (optional, git-ignored):
 ```powershell
-Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\rainwater_calculator-1.0.0.apk
+Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\helpria-1.0.0.apk
 ```
 
 ### 3. Build Release App Bundle (AAB, for Play Store)
@@ -282,7 +333,7 @@ flutter build appbundle --release
 ```
 Output: `Source-Code/build/app/outputs/bundle/release/app-release.aab`
 
-### 4. Install APK on an Android Device
+### 4. Install on an Android Device
 
 **Using ADB:**
 ```powershell
@@ -296,55 +347,54 @@ cd Source-Code
 flutter install
 ```
 
-> **Signing Warning:** `Source-Code/android/app/build.gradle.kts` currently sets `signingConfig = signingConfigs.getByName("debug")` for the `release` build type so local release builds work out of the box. Configure a dedicated upload keystore and `key.properties` (excluded from Git) before distributing publicly or publishing to Google Play.
+> **Note on Release Signing:** `Source-Code/android/app/build.gradle.kts` uses Flutter's debug signing config for local release builds so testing works out of the box. Before publishing to Google Play, configure a private upload keystore and `android/key.properties` (already ignored in `.gitignore`).
 
 ---
 
 ## Security Practices Implemented
 
-- **Offline-First / Minimal Attack Surface:** `AndroidManifest.xml` does not request `INTERNET`, location, camera, contacts, or external storage permissions. Only the standard `ACTION_PROCESS_TEXT` `<queries>` intent is declared for Flutter text processing.
-- **No Hardcoded Secrets or Credentials:** Zero API keys, backend tokens, or passwords exist in the repository.
-- **Private Package Protection:** `pubspec.yaml` includes `publish_to: 'none'` to prevent accidental publishing to `pub.dev`.
-- **Git Hygiene (`.gitignore`):** Flutter/Android build outputs, `.dart_tool/`, `.idea/`, `*.iml`, symbol/obfuscation maps, and generated release folders are ignored to prevent leaking local environment data.
-- **Static Analysis Enabled:** `analysis_options.yaml` activates `package:flutter_lints/flutter.yaml` to catch common bugs and unsafe Dart patterns early.
-- **Local App-Sandboxed Storage:** Planned persistence uses `shared_preferences`, which keeps data inside the OS application sandbox. *(Note: do not store sensitive secrets/credentials in `SharedPreferences` without encryption.)*
-- **Debug Banner Disabled:** `debugShowCheckedModeBanner: false` is set in `MaterialApp`.
+- **Zero Unnecessary Permissions (Main Manifest):** `Source-Code/android/app/src/main/AndroidManifest.xml` does **not** request `INTERNET`, location, camera, contacts, SMS, or external storage permissions in release builds. *(Debug/profile manifests only include `INTERNET` for Flutter hot reload/DevTools.)*
+- **Backup Disabled (`android:allowBackup="false"`):** Prevents unencrypted automatic device cloud backups of local app data.
+- **Strict Input Validation & Length Limits:** All text inputs (request titles, descriptions, neighborhoods, offer messages, profile fields, contact notes) enforce length bounds and non-empty checks via `Validators`.
+- **Safe Local Deserialization:** `LocalStorageService` wraps JSON decoding in `try`/`catch` blocks, validates required keys (`id`, `title`, `requestId`), skips malformed items, and falls back to safe defaults.
+- **Plain-Text Safe Rendering:** All user-generated text is rendered with native Flutter `Text` widgets (no WebView / raw HTML evaluation).
+- **No Hardcoded Secrets or Credentials:** Zero API keys, tokens, or passwords are stored in source control.
+- **Git Hygiene & Secret Protection:** `.gitignore` excludes `*.apk`, `*.aab`, `*.jks`, `*.keystore`, `key.properties`, `local.properties`, and local log files.
+- **In-App Safety & Privacy Features:** Includes a privacy tip banner on the post form, a **Report / Flag** workflow on every request, and a **Community Safety** guidelines section in the Profile screen.
+- **Package Protection:** `publish_to: 'none'` in `pubspec.yaml` prevents accidental publishing.
+- **Static Analysis:** `analysis_options.yaml` enables `flutter_lints` plus `avoid_print`, `prefer_const_constructors`, and `prefer_final_fields`.
 
-### Pending Security Hardening (Before Public Release)
+### Security Hardening Before Public Production Release
 - Replace debug signing in `android/app/build.gradle.kts` with a securely stored release keystore.
-- Update `applicationId` from `com.example.rainwater_calculator` to a unique production domain ID.
-- Implement strict client-side input validation and safe JSON deserialization (`try`/`catch` with schema checks) once the calculator and history storage are implemented.
+- If a cloud backend is added, enforce server-side authentication, authorization rules, rate limiting, and content moderation.
 
 ---
 
 ## Future Enhancements
 
-1. **Interactive Calculator Screen:** Add roof area input (m² / ft² toggle), roof material selector with standard runoff coefficients, monthly/annual rainfall input, and instant volume calculation.
-2. **Tank Size Recommendation Engine:** Suggest practical tank capacities (e.g., 1,000 L to 25,000+ L) factoring in household size and estimated usage days.
-3. **Local Persistence & History CRUD:** Wire `shared_preferences` to save, label, view, edit, and delete past calculation records offline.
-4. **Rich Harvesting Guide:** Populate `GuideScreen` with runoff coefficient tables, filtration & first-flush basics, and seasonal maintenance checklists.
-5. **Visualizations & Export:** Add monthly rainfall/collection charts and shareable PDF/CSV calculation summaries.
-6. **Custom App Icon & Branding:** Supply `assets/icon.png` (1024×1024) and run `dart run flutter_launcher_icons`.
-7. **Theme Switcher & Accessibility:** Add an in-app Light / Dark / System theme toggle and verify screen-reader semantics and contrast ratios.
-8. **Optional Cloud Sync & Multi-Device Backup:** Add optional authentication and encrypted cloud backup only if multi-device sync is needed.
-9. **Expanded Automated Testing:** Add unit tests for calculation formulas, storage serialization tests, and widget tests covering all four screens.
+1. **Cloud Sync & Real-Time Backend:** Optional Firebase Auth + Firestore (or Supabase) integration so neighbors across different phones see live requests and offers.
+2. **Push Notifications:** Real-time alerts for nearby urgent/emergency requests and incoming help offers.
+3. **Interactive Neighborhood Map:** Optional approximate area pin/radius view (without exposing exact street addresses).
+4. **In-App Messaging / Chat:** Private chat between requester and accepted helper without revealing phone numbers.
+5. **Helper Acceptance Flow & Ratings:** Allow requesters to explicitly accept/complete offers and build community trust badges.
+6. **Custom App Icon & Splash Screen:** Branded Helpria launcher icon and adaptive Material You icon.
+7. **Localization (i18n):** Multi-language support for diverse local communities.
+8. **Accessibility & Voice Input:** Full screen-reader audit, dynamic font scaling checks, and voice-to-text posting.
 
 ---
 
 ## Contributions
 
-Contributions are welcome and should follow a clean, reviewable workflow:
-
-1. **Fork or Branch:** Create a feature branch from `main` (e.g., `feat/calculator-form`, `fix/history-empty-state`, `docs/readme-update`).
-2. **Code Quality:** Follow the rules in `Source-Code/analysis_options.yaml` (`flutter_lints`).
-3. **Verify Locally:** Run the following inside `Source-Code/` before committing:
+1. Create a feature branch from `main` (e.g., `feat/helper-accept-flow`, `fix/filter-chip-wrap`, `docs/update-readme`).
+2. Follow the repository lint rules (`Source-Code/analysis_options.yaml`).
+3. Verify changes locally inside `Source-Code/`:
    ```powershell
    flutter analyze
    flutter test
    ```
-4. **Conventional Commits:** Use clear, descriptive commit messages describing actual work completed (e.g., `feat(calculator): add roof area and rainfall inputs`, `test(core): add runoff formula unit tests`, `docs(readme): document storage schema`).
-5. **No Secrets or Bloat:** Do not commit `.apk`/`.aab` binaries, `android/local.properties`, keystores, IDE files, or local logs.
-6. **Open a Pull Request:** Describe what changed, why it was needed, how it was verified, and attach real screenshots for UI changes.
+4. Use clear Conventional Commit messages (e.g., `feat(feed): add sort by urgency`, `fix(storage): handle empty cache`, `test(detail): verify flag submission`).
+5. Never commit secrets, keystores, `local.properties`, or large APK/AAB binaries.
+6. Open a pull request describing the change, verification output, and screenshots for UI updates.
 
 ### Maintainer
 - **SanjuRashmigaa** — `sanjurashmigaa.26bscit@kprcas.ac.in`

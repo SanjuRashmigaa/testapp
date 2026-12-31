@@ -1,6 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---- Shared security helpers ----
     function isSignedIn() {
       return request.auth != null;
     }
@@ -9,61 +10,139 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isNonEmptyString(value, minLen, maxLen) {
+      return value is string
+        && value.size() >= minLen
+        && value.size() <= maxLen;
+    }
+
     function isValidStatus(status) {
       return status in ['draft', 'open', 'inProgress', 'completed'];
     }
 
-    // User accounts (profile data only; passwords are managed by Firebase Auth)
+    function isValidCategory(category) {
+      return category in [
+        'groceries',
+        'medical',
+        'elderlyCare',
+        'transport',
+        'repairs',
+        'tutoring',
+        'emergency'
+      ];
+    }
+
+    function isValidUrgency(urgency) {
+      return urgency in ['low', 'medium', 'high', 'urgent'];
+    }
+
+    function isValidNotificationType(type) {
+      return type in ['newMessage', 'offerAccepted'];
+    }
+
+    // ---- User accounts (profiles only; credentials managed by Firebase Auth) ----
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create, update: if isOwner(userId)
+
+      allow create: if isOwner(userId)
         && request.resource.data.keys().hasAll(['id', 'displayName', 'neighborhood'])
+        && request.resource.data.keys().hasOnly([
+          'id', 'displayName', 'neighborhood', 'bio', 'skills',
+          'avatarPresetId', 'photoUrl', 'email', 'phone', 'createdAt'
+        ])
         && request.resource.data.id == userId
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() >= 2
-        && request.resource.data.displayName.size() <= 40;
+        && isNonEmptyString(request.resource.data.displayName, 2, 40)
+        && isNonEmptyString(request.resource.data.neighborhood, 2, 60);
+
+      allow update: if isOwner(userId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.keys().hasOnly([
+          'id', 'displayName', 'neighborhood', 'bio', 'skills',
+          'avatarPresetId', 'photoUrl', 'email', 'phone', 'createdAt'
+        ])
+        && isNonEmptyString(request.resource.data.displayName, 2, 40)
+        && isNonEmptyString(request.resource.data.neighborhood, 2, 60);
+
       allow delete: if isOwner(userId);
     }
 
-    // Community help requests
+    // ---- Community help requests ----
     match /requests/{requestId} {
       allow read: if isSignedIn()
-        && (resource.data.status != 'draft' || resource.data.requesterId == request.auth.uid);
+        && (resource.data.status != 'draft'
+          || resource.data.requesterId == request.auth.uid);
 
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'id', 'title', 'description', 'category', 'urgency',
+          'status', 'neighborhood', 'timeframe', 'requesterId', 'requesterName', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'description', 'category', 'urgency',
+          'status', 'neighborhood', 'timeframe', 'requesterId', 'requesterName',
+          'createdAt', 'contactNote', 'updatedAt'
+        ])
+        && request.resource.data.id == requestId
         && request.resource.data.requesterId == request.auth.uid
-        && request.resource.data.title is string
-        && request.resource.data.title.size() >= 5
-        && request.resource.data.title.size() <= 80
-        && request.resource.data.description is string
-        && request.resource.data.description.size() >= 15
-        && request.resource.data.description.size() <= 600
-        && isValidStatus(request.resource.data.status);
+        && isNonEmptyString(request.resource.data.title, 5, 80)
+        && isNonEmptyString(request.resource.data.description, 15, 600)
+        && isNonEmptyString(request.resource.data.neighborhood, 2, 60)
+        && isValidCategory(request.resource.data.category)
+        && isValidUrgency(request.resource.data.urgency)
+        && request.resource.data.status in ['draft', 'open'];
 
       allow update: if isSignedIn()
         && resource.data.requesterId == request.auth.uid
+        && request.resource.data.id == resource.data.id
         && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'description', 'category', 'urgency',
+          'status', 'neighborhood', 'timeframe', 'requesterId', 'requesterName',
+          'createdAt', 'contactNote', 'updatedAt'
+        ])
+        && isNonEmptyString(request.resource.data.title, 5, 80)
+        && isNonEmptyString(request.resource.data.description, 15, 600)
+        && isValidCategory(request.resource.data.category)
+        && isValidUrgency(request.resource.data.urgency)
         && isValidStatus(request.resource.data.status);
 
       allow delete: if isSignedIn()
         && resource.data.requesterId == request.auth.uid;
     }
 
-    // Help offers submitted by community members
+    // ---- Help offers submitted by community members ----
     match /offers/{offerId} {
       allow read: if isSignedIn()
         && (resource.data.helperId == request.auth.uid
           || resource.data.requesterId == request.auth.uid);
 
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'id', 'requestId', 'requesterId', 'helperId', 'helperName',
+          'message', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'requestId', 'requesterId', 'helperId', 'helperName',
+          'message', 'status', 'createdAt'
+        ])
+        && request.resource.data.id == offerId
         && request.resource.data.helperId == request.auth.uid
+        && request.resource.data.helperId != request.resource.data.requesterId
         && request.resource.data.status == 'offered'
-        && request.resource.data.message is string
-        && request.resource.data.message.size() >= 8
-        && request.resource.data.message.size() <= 300;
+        && isNonEmptyString(request.resource.data.message, 8, 300)
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.requesterId
+          == request.resource.data.requesterId
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.status
+          in ['open', 'inProgress'];
 
       // Helper can withdraw own offer; requester can accept, decline, or complete.
       allow update: if isSignedIn()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.requestId == resource.data.requestId
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.helperId == resource.data.helperId
+        && request.resource.data.createdAt == resource.data.createdAt
         && (
           (resource.data.helperId == request.auth.uid
             && request.resource.data.status == 'withdrawn')
@@ -75,38 +154,86 @@ service cloud.firestore {
         && resource.data.helperId == request.auth.uid;
     }
 
-    // Private messages between requester and accepted volunteer only
+    // ---- Private messages between requester and accepted volunteer only ----
     match /messages/{messageId} {
       allow read: if isSignedIn()
         && (resource.data.requesterId == request.auth.uid
           || resource.data.helperId == request.auth.uid);
 
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'id', 'requestId', 'offerId', 'requesterId', 'helperId',
+          'senderId', 'senderName', 'body', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'requestId', 'offerId', 'requesterId', 'helperId',
+          'senderId', 'senderName', 'body', 'createdAt'
+        ])
+        && request.resource.data.id == messageId
         && request.resource.data.senderId == request.auth.uid
         && (request.resource.data.requesterId == request.auth.uid
           || request.resource.data.helperId == request.auth.uid)
-        && request.resource.data.body is string
-        && request.resource.data.body.size() >= 1
-        && request.resource.data.body.size() <= 500
+        && isNonEmptyString(request.resource.data.body, 1, 500)
         && get(/databases/$(database)/documents/offers/$(request.resource.data.offerId)).data.status
-          in ['accepted', 'completed'];
+          in ['accepted', 'completed']
+        && get(/databases/$(database)/documents/offers/$(request.resource.data.offerId)).data.requesterId
+          == request.resource.data.requesterId
+        && get(/databases/$(database)/documents/offers/$(request.resource.data.offerId)).data.helperId
+          == request.resource.data.helperId;
 
       allow update, delete: if false;
     }
 
-    // Request status history audit log
+    // ---- Request status history audit log (immutable, drafts private to owner) ----
     match /history/{entryId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn()
+        && (get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status != 'draft'
+          || get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.requesterId == request.auth.uid);
+
       allow create: if isSignedIn()
-        && isValidStatus(request.resource.data.status);
+        && request.resource.data.keys().hasAll([
+          'id', 'requestId', 'status', 'note', 'actorName', 'timestamp'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'requestId', 'status', 'note', 'actorName', 'timestamp'
+        ])
+        && request.resource.data.id == entryId
+        && isValidStatus(request.resource.data.status)
+        && isNonEmptyString(request.resource.data.note, 1, 200);
+
       allow update, delete: if false;
     }
 
-    // Per-user notifications
+    // ---- Per-user notifications ----
     match /notifications/{notificationId} {
-      allow read, update, delete: if isSignedIn()
+      allow read, delete: if isSignedIn()
         && resource.data.recipientId == request.auth.uid;
-      allow create: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'id', 'recipientId', 'type', 'title', 'body',
+          'requestId', 'offerId', 'createdAt', 'isRead'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'recipientId', 'type', 'title', 'body',
+          'requestId', 'offerId', 'createdAt', 'isRead'
+        ])
+        && request.resource.data.id == notificationId
+        && isValidNotificationType(request.resource.data.type)
+        && isNonEmptyString(request.resource.data.title, 1, 100)
+        && isNonEmptyString(request.resource.data.body, 1, 300)
+        && request.resource.data.isRead == false;
+
+      allow update: if isSignedIn()
+        && resource.data.recipientId == request.auth.uid
+        && request.resource.data.recipientId == resource.data.recipientId
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.isRead is bool;
+    }
+
+    // ---- Default deny for any unmatched path ----
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

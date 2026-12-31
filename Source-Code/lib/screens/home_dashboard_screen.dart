@@ -11,7 +11,7 @@ import '../widgets/request_card.dart';
 import '../widgets/section_header.dart';
 import 'request_detail_screen.dart';
 
-class HomeDashboardScreen extends StatelessWidget {
+class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({
     super.key,
     required this.controller,
@@ -30,16 +30,49 @@ class HomeDashboardScreen extends StatelessWidget {
   final VoidCallback onOpenProfile;
 
   @override
+  State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  HelpCategory? _selectedCategory;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _selectedCategory = null);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final profile = controller.profile;
+
+    final query = _searchController.text.trim().toLowerCase();
+    final hasSearch = query.isNotEmpty || _selectedCategory != null;
 
     final availableRequests = controller.requests.where((r) {
       if (r.status == RequestStatus.draft) return false;
       if (controller.settings.neighborhoodOnly &&
           r.neighborhood.toLowerCase() != profile.neighborhood.toLowerCase()) {
         return false;
+      }
+      if (_selectedCategory != null && r.category != _selectedCategory) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final matchesTitle = r.title.toLowerCase().contains(query);
+        final matchesCategory = r.category.label.toLowerCase().contains(query);
+        if (!matchesTitle && !matchesCategory) return false;
       }
       return true;
     }).toList();
@@ -110,7 +143,7 @@ class HomeDashboardScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: onBrowseRequests,
+                    onPressed: () => _searchFocusNode.requestFocus(),
                     icon: const Icon(Icons.search_rounded, size: 21),
                   ),
                 ],
@@ -128,7 +161,7 @@ class HomeDashboardScreen extends StatelessWidget {
             openCount: controller.openCount,
             inProgressCount: controller.inProgressCount,
             resolvedCount: controller.resolvedCount,
-            onQuickPost: onPostRequest,
+            onQuickPost: widget.onPostRequest,
           ),
           const SizedBox(height: 20),
           const SectionHeader(
@@ -145,7 +178,7 @@ class HomeDashboardScreen extends StatelessWidget {
                 'Discover nearby requests for groceries, medicine, rides, repairs, and tutoring.',
             badgeText: '${controller.openCount} Open',
             accentColor: AppColors.primaryBlue,
-            onTap: onBrowseRequests,
+            onTap: widget.onBrowseRequests,
           ),
           const SizedBox(height: 10),
 
@@ -159,7 +192,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   title: 'Post Request',
                   subtitle: 'Ask nearby neighbors for help.',
                   accentColor: AppColors.royalBlue,
-                  onTap: onPostRequest,
+                  onTap: widget.onPostRequest,
                 ),
               ),
               const SizedBox(width: 10),
@@ -171,7 +204,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   subtitle: 'Jump straight to open needs.',
                   badgeText: '${controller.openCount}',
                   accentColor: AppColors.successGreen,
-                  onTap: onOfferHelp,
+                  onTap: widget.onOfferHelp,
                 ),
               ),
             ],
@@ -189,7 +222,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   subtitle: 'Posted, helping & saved lists.',
                   badgeText: activityTotal > 0 ? '$activityTotal' : null,
                   accentColor: AppColors.warningAmber,
-                  onTap: onOpenActivity,
+                  onTap: widget.onOpenActivity,
                 ),
               ),
               const SizedBox(width: 10),
@@ -200,7 +233,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   title: 'Profile & Safety',
                   subtitle: 'Edit profile, theme & safety tips.',
                   accentColor: const Color(0xFF475569),
-                  onTap: onOpenProfile,
+                  onTap: widget.onOpenProfile,
                 ),
               ),
             ],
@@ -212,7 +245,7 @@ class HomeDashboardScreen extends StatelessWidget {
             subtitle:
                 '${availableRequests.length} ${availableRequests.length == 1 ? 'request' : 'requests'} available',
             trailing: TextButton(
-              onPressed: onBrowseRequests,
+              onPressed: widget.onBrowseRequests,
               child: const Text(
                 'Filter',
                 style: TextStyle(fontWeight: FontWeight.w700),
@@ -220,14 +253,77 @@ class HomeDashboardScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          TextField(
+            key: const Key('home-search-bar'),
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search by title or category...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      key: const Key('home-search-clear'),
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: _clearSearch,
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: const Text('All'),
+                    showCheckmark: false,
+                    selected: _selectedCategory == null,
+                    onSelected: (_) =>
+                        setState(() => _selectedCategory = null),
+                  ),
+                ),
+                ...HelpCategory.values.map((category) {
+                  final selected = _selectedCategory == category;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      showCheckmark: false,
+                      avatar: Icon(
+                        category.icon,
+                        size: 15,
+                        color: selected ? Colors.white : colors.primary,
+                      ),
+                      label: Text(category.label),
+                      selected: selected,
+                      onSelected: (isSelected) => setState(
+                        () => _selectedCategory = isSelected ? category : null,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           if (availableRequests.isEmpty)
             EmptyState(
-              icon: Icons.volunteer_activism_outlined,
-              title: 'No community requests available',
-              subtitle:
-                  'Be the first neighbor to ask for help or adjust your neighborhood filter.',
-              actionLabel: 'Post request',
-              onAction: onPostRequest,
+              icon: hasSearch
+                  ? Icons.search_off_rounded
+                  : Icons.volunteer_activism_outlined,
+              title: hasSearch
+                  ? 'No matching requests'
+                  : 'No community requests available',
+              subtitle: hasSearch
+                  ? 'Try another title keyword or pick a different category.'
+                  : 'Be the first neighbor to ask for help or adjust your neighborhood filter.',
+              actionLabel: hasSearch ? 'Clear search' : 'Post request',
+              onAction: hasSearch ? _clearSearch : widget.onPostRequest,
             )
           else
             ...availableRequests.map(

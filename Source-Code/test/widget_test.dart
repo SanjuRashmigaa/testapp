@@ -32,51 +32,27 @@ void main() {
     expect(find.text('Post Request'), findsOneWidget);
     expect(find.text('Offer Help'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('My Activity'),
-      150,
-      scrollable: find.descendant(
-        of: homeList,
-        matching: find.byType(Scrollable),
-      ),
-    );
+    await tester.drag(homeList, const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('My Activity'), findsOneWidget);
     expect(find.text('Profile & Safety'), findsOneWidget);
 
     // Verify all available community requests appear on Home as cards
     final firstAvailable = controller.filteredRequests.first;
-    await tester.scrollUntilVisible(
-      find.text('Community Help Requests'),
-      150,
-      scrollable: find.descendant(
-        of: homeList,
-        matching: find.byType(Scrollable),
-      ),
-    );
+    await tester.drag(homeList, const Offset(0, -350));
+    await tester.pumpAndSettle();
     expect(find.text('Community Help Requests'), findsOneWidget);
     expect(
       find.text('${controller.filteredRequests.length} requests available'),
       findsOneWidget,
     );
-    await tester.scrollUntilVisible(
-      find.text(firstAvailable.title),
-      150,
-      scrollable: find.descendant(
-        of: homeList,
-        matching: find.byType(Scrollable),
-      ),
-    );
+    await tester.drag(homeList, const Offset(0, -250));
+    await tester.pumpAndSettle();
     expect(find.text(firstAvailable.title), findsOneWidget);
 
     // Scroll back up to top of Home Dashboard
-    await tester.scrollUntilVisible(
-      find.text('Offer Help'),
-      -200,
-      scrollable: find.descendant(
-        of: homeList,
-        matching: find.byType(Scrollable),
-      ),
-    );
+    await tester.drag(homeList, const Offset(0, 1200));
+    await tester.pumpAndSettle();
 
     // Verify five bottom navigation items
     expect(find.text('Home'), findsOneWidget);

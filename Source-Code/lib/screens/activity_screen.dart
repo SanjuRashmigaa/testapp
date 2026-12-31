@@ -20,6 +20,7 @@ class ActivityScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final incomingOffers = controller.pendingOffersOnMyRequests;
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -28,7 +29,11 @@ class ActivityScreen extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           bottom: TabBar(
             tabs: [
-              Tab(text: 'Posted (${controller.myRequests.length})'),
+              Tab(
+                text: incomingOffers > 0
+                    ? 'Posted (${controller.myRequests.length}) • $incomingOffers'
+                    : 'Posted (${controller.myRequests.length})',
+              ),
               Tab(text: 'Helping (${controller.helpingRequests.length})'),
               Tab(text: 'Saved (${controller.savedRequests.length})'),
             ],

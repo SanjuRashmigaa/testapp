@@ -5,6 +5,7 @@ import '../core/constants.dart';
 import '../models/help_offer.dart';
 import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/offer_help_sheet.dart';
 import '../widgets/status_badges.dart';
@@ -306,7 +307,63 @@ class RequestDetailScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...offers.map((offer) => _OfferTile(offer: offer)),
+                ...offers.map(
+                  (offer) => _OfferTile(
+                    offer: offer,
+                    canManage: isOwner,
+                    onAccept: () async {
+                      final ok = await controller.acceptOffer(
+                        requestId: request.id,
+                        offerId: offer.id,
+                      );
+                      if (ok && context.mounted) {
+                        ScaffoldMessenger.of(context)
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Accepted ${offer.helperName}\'s offer!',
+                              ),
+                            ),
+                          );
+                      }
+                    },
+                    onDecline: () async {
+                      final ok = await controller.declineOffer(
+                        requestId: request.id,
+                        offerId: offer.id,
+                      );
+                      if (ok && context.mounted) {
+                        ScaffoldMessenger.of(context)
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Declined ${offer.helperName}\'s offer.',
+                              ),
+                            ),
+                          );
+                      }
+                    },
+                    onComplete: () async {
+                      final ok = await controller.completeOffer(
+                        requestId: request.id,
+                        offerId: offer.id,
+                      );
+                      if (ok && context.mounted) {
+                        ScaffoldMessenger.of(context)
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Offer marked completed & request resolved!',
+                              ),
+                            ),
+                          );
+                      }
+                    },
+                  ),
+                ),
             ],
           ),
           bottomSheet: _BottomActionBar(
@@ -627,14 +684,33 @@ class _TimelineNode extends StatelessWidget {
 }
 
 class _OfferTile extends StatelessWidget {
-  const _OfferTile({required this.offer});
+  const _OfferTile({
+    required this.offer,
+    this.canManage = false,
+    this.onAccept,
+    this.onDecline,
+    this.onComplete,
+  });
 
   final HelpOffer offer;
+  final bool canManage;
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
+  final VoidCallback? onComplete;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final withdrawn = offer.status == OfferStatus.withdrawn;
+    final inactive = offer.status == OfferStatus.withdrawn ||
+        offer.status == OfferStatus.declined;
+
+    final badgeColor = switch (offer.status) {
+      OfferStatus.offered => AppColors.primaryBlue,
+      OfferStatus.accepted => AppColors.successGreen,
+      OfferStatus.completed => AppColors.successGreen,
+      OfferStatus.declined => AppColors.urgentRed,
+      OfferStatus.withdrawn => const Color(0xFF64748B),
+    };
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -646,16 +722,16 @@ class _OfferTile extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  radius: 14,
-                  backgroundColor: colors.secondaryContainer,
+                  radius: 15,
+                  backgroundColor: colors.primaryContainer,
                   child: Text(
                     offer.helperName.isNotEmpty
                         ? offer.helperName[0].toUpperCase()
                         : 'H',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: colors.onSecondaryContainer,
+                      fontWeight: FontWeight.w800,
+                      color: colors.primary,
                     ),
                   ),
                 ),
@@ -666,12 +742,22 @@ class _OfferTile extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                Text(
-                  offer.status.label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: withdrawn ? colors.outline : colors.primary,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    offer.status.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: badgeColor,
+                    ),
                   ),
                 ),
               ],
@@ -680,10 +766,11 @@ class _OfferTile extends StatelessWidget {
             Text(
               offer.message,
               style: TextStyle(
-                color: withdrawn
+                color: inactive
                     ? colors.onSurfaceVariant.withValues(alpha: 0.6)
                     : colors.onSurface,
-                decoration: withdrawn ? TextDecoration.lineThrough : null,
+                decoration: inactive ? TextDecoration.lineThrough : null,
+                height: 1.35,
               ),
             ),
             const SizedBox(height: 6),
@@ -691,6 +778,56 @@ class _OfferTile extends StatelessWidget {
               Formatters.timeAgo(offer.createdAt),
               style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
             ),
+            if (canManage && offer.status == OfferStatus.offered) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: Key('decline-offer-${offer.id}'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(38),
+                        foregroundColor: AppColors.urgentRed,
+                        side: BorderSide(
+                          color: AppColors.urgentRed.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      onPressed: onDecline,
+                      icon: const Icon(Icons.close_rounded, size: 17),
+                      label: const Text('Decline'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: Key('accept-offer-${offer.id}'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(38),
+                        backgroundColor: AppColors.successGreen,
+                      ),
+                      onPressed: onAccept,
+                      icon: const Icon(Icons.check_rounded, size: 17),
+                      label: const Text('Accept Offer'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (canManage && offer.status == OfferStatus.accepted) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: Key('complete-offer-${offer.id}'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(38),
+                  ),
+                  onPressed: onComplete,
+                  icon: const Icon(Icons.task_alt_rounded, size: 17),
+                  label: const Text('Mark Help Completed'),
+                ),
+              ),
+            ],
           ],
         ),
       ),

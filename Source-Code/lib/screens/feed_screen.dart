@@ -53,14 +53,9 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                 ),
                 const SizedBox(height: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                  ),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   child: SwitchListTile(
                     title: const Text(
                       'Show open requests only',

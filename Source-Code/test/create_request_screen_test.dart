@@ -41,15 +41,16 @@ void main() {
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Please enter a brief title for your request.'), findsOneWidget);
-
-    // Fill title and description
+    // Scroll back up to verify validation message on title field
     final titleField = find.byKey(const Key('request-title-field'));
     await tester.scrollUntilVisible(
       titleField,
       -200,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(find.text('Please enter a brief title for your request.'), findsOneWidget);
+
+    // Fill title and description
     await tester.enterText(titleField, 'Help carry drinking water cans');
     await tester.enterText(
       find.byKey(const Key('request-description-field')),

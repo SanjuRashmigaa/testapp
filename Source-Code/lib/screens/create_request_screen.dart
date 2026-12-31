@@ -393,12 +393,8 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: colors.outlineVariant),
-            ),
+          Card(
+            clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
               title: const Text(
                 'Preview request card',

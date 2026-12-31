@@ -9,12 +9,15 @@ class UrgencyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = urgency.color.withValues(alpha: 0.14);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: bg,
+        color: urgency.color.withValues(alpha: isDark ? 0.22 : 0.10),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: urgency.color.withValues(alpha: isDark ? 0.45 : 0.24),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -34,6 +37,7 @@ class UrgencyBadge extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: urgency.color,
+              letterSpacing: 0.1,
             ),
           ),
         ],
@@ -49,12 +53,12 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: status.color.withValues(alpha: 0.12),
+        color: status.color.withValues(alpha: isDark ? 0.22 : 0.10),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: status.color.withValues(alpha: 0.35)),
       ),
       child: Text(
         status.label,
@@ -62,6 +66,7 @@ class StatusBadge extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w700,
           color: status.color,
+          letterSpacing: 0.1,
         ),
       ),
     );
@@ -79,20 +84,20 @@ class CategoryPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
+        color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(category.icon, size: 13, color: colors.onSurfaceVariant),
+          Icon(category.icon, size: 13, color: colors.primary),
           const SizedBox(width: 4),
           Text(
             category.label,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              color: colors.onPrimaryContainer,
             ),
           ),
         ],

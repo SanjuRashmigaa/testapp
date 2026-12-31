@@ -1,0 +1,41 @@
+abstract final class AppConstants {
+  static const String appName = 'Helpria';
+  static const String appTagline = 'Neighbors helping neighbors';
+  static const String appVersion = '1.0.0';
+
+  // Local SharedPreferences storage keys
+  static const String requestsStorageKey = 'helpria_requests_v1';
+  static const String offersStorageKey = 'helpria_offers_v1';
+  static const String bookmarksStorageKey = 'helpria_bookmarks_v1';
+  static const String flagsStorageKey = 'helpria_flags_v1';
+  static const String profileStorageKey = 'helpria_profile_v1';
+  static const String settingsStorageKey = 'helpria_settings_v1';
+
+  // Validation limits
+  static const int minTitleLength = 5;
+  static const int maxTitleLength = 80;
+  static const int minDescriptionLength = 15;
+  static const int maxDescriptionLength = 600;
+  static const int maxNeighborhoodLength = 60;
+  static const int maxOfferMessageLength = 300;
+  static const int maxBioLength = 200;
+
+  static const List<String> flagReasons = [
+    'Spam or misleading post',
+    'Unsafe or illegal request',
+    'Personal sensitive info exposed',
+    'Harassment or inappropriate content',
+    'Duplicate request',
+  ];
+
+  static const List<String> defaultSkills = [
+    'Groceries & Errands',
+    'First Aid / Medical Pickup',
+    'Elderly Companionship',
+    'Local Transport',
+    'Home Repairs',
+    'Tutoring & Mentoring',
+    'Pet Care',
+    'Tech Help',
+  ];
+}

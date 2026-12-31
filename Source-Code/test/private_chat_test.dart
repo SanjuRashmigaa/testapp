@@ -112,5 +112,66 @@ void main() {
       find.text('See you at 10 AM near the main lobby!'),
       findsOneWidget,
     );
+
+    // Receive an incoming message in real time via stream
+    await controller.receiveMessage(
+      requestId: myReq.id,
+      offerId: offer.id,
+      senderId: 'other-volunteer',
+      senderName: 'Karthik V.',
+      body: 'On my way with the 4 chairs now!',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('On my way with the 4 chairs now!'), findsOneWidget);
+    expect(find.text('Karthik V.'), findsOneWidget);
+    expect(controller.messagesForOffer(offer.id).length, 2);
+  });
+
+  test('watchMessagesForOffer streams updates immediately on send and receive',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    final controller = HelpriaController(
+      storage: LocalStorageService(preferences: prefs),
+    );
+    await controller.initialize();
+
+    final myReq = await controller.createRequest(
+      title: 'Help carry grocery box',
+      description: 'Need help carrying one box upstairs this afternoon.',
+      category: HelpCategory.groceries,
+      urgency: HelpUrgency.medium,
+      neighborhood: 'Greenview Heights',
+      timeframe: 'Today',
+    );
+    final offer = await controller.submitOffer(
+      requestId: myReq.id,
+      message: 'Happy to help in 10 minutes.',
+    );
+    await controller.acceptOffer(requestId: myReq.id, offerId: offer.id);
+
+    final emissions = <int>[];
+    final sub = controller.watchMessagesForOffer(offer.id).listen((list) {
+      emissions.add(list.length);
+    });
+
+    await Future<void>.delayed(Duration.zero);
+    await controller.sendMessage(
+      requestId: myReq.id,
+      offerId: offer.id,
+      body: 'Thank you! Door is open.',
+    );
+    await controller.receiveMessage(
+      requestId: myReq.id,
+      offerId: offer.id,
+      senderId: 'helper-2',
+      senderName: 'Anita D.',
+      body: 'Almost there!',
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(emissions, [0, 1, 2]);
+    await sub.cancel();
+    controller.dispose();
   });
 }

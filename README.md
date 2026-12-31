@@ -115,10 +115,11 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Dedicated page accessible from **Activity** and **Profile → My Offers** displaying every help offer submitted by the current user.
 - Includes live summary counters (`Total`, `Pending`, `Accepted`, `Done`), status filter chips (`All`, `Offered`, `Accepted`, `Declined`, `Completed`, `Withdrawn`), inline **Withdraw**, and tap-to-open request details.
 
-### 9. Private Messaging (`PrivateChatScreen`)
+### 9. Real-Time Private Messaging (`PrivateChatScreen`)
 - Private coordination chat strictly restricted to the **requester** and the **accepted volunteer** (`OfferStatus.accepted` / `completed`).
-- Accessible from **Request Details** (accepted offer card) and **My Offers** (`Message` button).
-- Includes a privacy reminder banner, distinct blue/white chat bubbles, character limit (`500` chars), and cascade cleanup when a request is deleted.
+- Powered by reactive broadcast streams (`watchMessagesForOffer`, `watchTypingForOffer`) with `StreamBuilder` so sent and received messages appear **instantly in real time** alongside delivery checkmarks (`Icons.done_all_rounded`) and a live typing indicator.
+- Includes a local **Simulate incoming reply** button (`AppBar`) for testing real-time incoming messages offline without a backend server.
+- Accessible from **Request Details** (accepted offer card) and **My Offers** (`Message` button), with a privacy reminder banner, `500`-char message limit, and cascade cleanup when a request is deleted.
 
 ### 10. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).

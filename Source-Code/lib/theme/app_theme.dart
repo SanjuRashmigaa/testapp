@@ -144,14 +144,14 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
-      tabBarTheme: TabBarThemeData(
+      tabBarTheme: const TabBarThemeData(
         labelColor: AppColors.primaryBlue,
         unselectedLabelColor: AppColors.slateText,
         indicatorColor: AppColors.primaryBlue,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: AppColors.borderGrey,
-        labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+        labelStyle: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.pureWhite,

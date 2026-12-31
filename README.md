@@ -111,7 +111,11 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
   - **Saved:** Bookmarked requests.
 - Ownership checks (`editOwnRequest`, `deleteOwnRequest`) prevent modifying or deleting another neighbor's request.
 
-### 5. Profile, Preferences & Safety (`ProfileScreen`)
+### 8. My Offers (`MyOffersScreen`)
+- Dedicated page accessible from **Activity** and **Profile → My Offers** displaying every help offer submitted by the current user.
+- Includes live summary counters (`Total`, `Pending`, `Accepted`, `Done`), status filter chips (`All`, `Offered`, `Accepted`, `Declined`, `Completed`, `Withdrawn`), inline **Withdraw**, and tap-to-open request details.
+
+### 9. Profile, Preferences & Safety (`ProfileScreen`)
 - Editable neighbor profile (`displayName`, `neighborhood`, `bio`, volunteer `skills` chips).
 - Personal activity counters (`Posted`, `Helping`, `Saved`).
 - Appearance switcher (**System / Light / Dark**), **My neighborhood only** feed filter toggle, and **Highlight urgent requests** preference.

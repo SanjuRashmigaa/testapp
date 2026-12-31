@@ -8,6 +8,7 @@ import '../widgets/request_card.dart';
 import 'create_request_screen.dart';
 import 'my_offers_screen.dart';
 import 'request_detail_screen.dart';
+import 'request_tracking_screen.dart';
 
 class ActivityScreen extends StatelessWidget {
   const ActivityScreen({
@@ -29,6 +30,19 @@ class ActivityScreen extends StatelessWidget {
           title: const Text('My Activity'),
           surfaceTintColor: Colors.transparent,
           actions: [
+            IconButton(
+              key: const Key('open-tracking-button'),
+              tooltip: 'Track requests',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        RequestTrackingScreen(controller: controller),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.timeline_rounded),
+            ),
             TextButton.icon(
               key: const Key('open-my-offers-button'),
               onPressed: () {

@@ -11,6 +11,7 @@ import '../widgets/offer_help_sheet.dart';
 import '../widgets/status_badges.dart';
 import 'create_request_screen.dart';
 import 'private_chat_screen.dart';
+import 'request_tracking_screen.dart';
 
 class RequestDetailScreen extends StatelessWidget {
   const RequestDetailScreen({
@@ -74,6 +75,21 @@ class RequestDetailScreen extends StatelessWidget {
                   onPressed: () => _confirmDelete(context, request),
                 ),
               ],
+              IconButton(
+                key: const Key('detail-tracking-button'),
+                tooltip: 'View status history',
+                icon: const Icon(Icons.timeline_rounded),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RequestTrackingScreen(
+                        controller: controller,
+                        initialRequestId: request.id,
+                      ),
+                    ),
+                  );
+                },
+              ),
               IconButton(
                 tooltip: 'Copy summary',
                 icon: const Icon(Icons.share_outlined),

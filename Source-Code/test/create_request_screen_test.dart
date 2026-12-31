@@ -82,6 +82,55 @@ void main() {
     expect(created.title, 'Help carry drinking water cans');
     expect(created.category, HelpCategory.elderlyCare);
     expect(created.urgency, HelpUrgency.high);
+    expect(created.status, RequestStatus.open);
     expect(created.neighborhood, 'Maple Avenue, Block A');
+  });
+
+  testWidgets('Save as Draft saves privately and stays out of public feed',
+      (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    final controller = HelpriaController(
+      storage: LocalStorageService(preferences: prefs),
+    );
+    await controller.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CreateRequestScreen(
+          controller: controller,
+          onSaved: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('request-title-field')),
+      'Borrow folding ladder',
+    );
+    await tester.enterText(
+      find.byKey(const Key('request-description-field')),
+      'Need a small step ladder for fixing a curtain rod this Sunday.',
+    );
+
+    final draftButton = find.byKey(const Key('save-draft-button'));
+    await tester.ensureVisible(draftButton);
+    await tester.tap(draftButton);
+    await tester.pumpAndSettle();
+
+    final draft = controller.myRequests.firstWhere(
+      (r) => r.title == 'Borrow folding ladder',
+    );
+    expect(draft.status, RequestStatus.draft);
+    expect(
+      controller.filteredRequests.any((r) => r.id == draft.id),
+      isFalse,
+    );
+
+    await controller.publishRequest(draft.id);
+    expect(
+      controller.filteredRequests.any((r) => r.id == draft.id),
+      isTrue,
+    );
   });
 }

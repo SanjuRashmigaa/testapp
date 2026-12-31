@@ -73,7 +73,7 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
   3. **Offer Help** (jumps to Requests filtered to open-only)
   4. **My Activity** (Posted, Helping, and Saved summary count)
   5. **Profile & Safety** (profile, theme, safety guidelines & logout)
-- **Community Help Requests Feed on Home:** Displays **all available community help requests** (excluding private drafts and respecting the neighborhood-only preference) using styled `RequestCard` items with live count, bookmarking, and tap-to-open details.
+- **Community Help Requests Feed & Search on Home:** Displays **all available community help requests** (excluding private drafts and respecting the neighborhood-only preference) using styled `RequestCard` items with an inline **search bar (title & category)**, quick category chips, live match count, bookmarking, and tap-to-open details.
 - Persistent **5-tab bottom navigation bar:** `Home`, `Requests`, `Post`, `Activity`, `Profile`.
 
 ### 4. Community Help Feed (`FeedScreen`)

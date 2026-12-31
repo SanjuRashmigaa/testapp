@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../models/help_request.dart';
 import '../providers/helpria_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
+import '../widgets/status_badges.dart';
 
 class CreateRequestScreen extends StatefulWidget {
   const CreateRequestScreen({
@@ -25,13 +27,14 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _neighborhoodController;
+  late final TextEditingController _locationController;
   late final TextEditingController _timeframeController;
   late final TextEditingController _contactNoteController;
 
   late HelpCategory _selectedCategory;
   late HelpUrgency _selectedUrgency;
   bool _submitting = false;
+  bool _showPreview = false;
 
   bool get _isEditing => widget.editingRequest != null;
 
@@ -42,10 +45,12 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
     _titleController = TextEditingController(text: edit?.title ?? '');
     _descriptionController =
         TextEditingController(text: edit?.description ?? '');
-    _neighborhoodController = TextEditingController(
+    _locationController = TextEditingController(
       text: edit?.neighborhood ?? widget.controller.profile.neighborhood,
     );
-    _timeframeController = TextEditingController(text: edit?.timeframe ?? '');
+    _timeframeController = TextEditingController(
+      text: edit?.timeframe ?? 'Today',
+    );
     _contactNoteController =
         TextEditingController(text: edit?.contactNote ?? '');
     _selectedCategory = edit?.category ?? HelpCategory.groceries;
@@ -56,11 +61,18 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _neighborhoodController.dispose();
+    _locationController.dispose();
     _timeframeController.dispose();
     _contactNoteController.dispose();
     super.dispose();
   }
+
+  String _urgencyHint(HelpUrgency urgency) => switch (urgency) {
+        HelpUrgency.low => 'Flexible — anytime within the next few days.',
+        HelpUrgency.medium => 'Standard — helpful within 24–48 hours.',
+        HelpUrgency.high => 'Important — needed later today or tomorrow.',
+        HelpUrgency.urgent => 'Immediate — highlighted at the top for nearby help.',
+      };
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -74,7 +86,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             description: _descriptionController.text.trim(),
             category: _selectedCategory,
             urgency: _selectedUrgency,
-            neighborhood: _neighborhoodController.text.trim(),
+            neighborhood: _locationController.text.trim(),
             timeframe: _timeframeController.text.trim(),
             contactNote: _contactNoteController.text.trim().isEmpty
                 ? null
@@ -87,17 +99,18 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           description: _descriptionController.text,
           category: _selectedCategory,
           urgency: _selectedUrgency,
-          neighborhood: _neighborhoodController.text,
+          neighborhood: _locationController.text,
           timeframe: _timeframeController.text,
           contactNote: _contactNoteController.text,
         );
         _titleController.clear();
         _descriptionController.clear();
-        _timeframeController.clear();
+        _timeframeController.text = 'Today';
         _contactNoteController.clear();
         setState(() {
           _selectedCategory = HelpCategory.groceries;
           _selectedUrgency = HelpUrgency.medium;
+          _showPreview = false;
         });
       }
 
@@ -106,8 +119,8 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           SnackBar(
             content: Text(
               _isEditing
-                  ? 'Request updated successfully.'
-                  : 'Your help request is now live locally!',
+                  ? 'Help request updated successfully.'
+                  : 'Your help request has been posted!',
             ),
           ),
         );
@@ -122,6 +135,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     final formContent = Form(
       key: _formKey,
@@ -138,7 +152,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Share clear details so nearby neighbors can respond quickly.',
+              'Fill in the title, description, category, location, and urgency level.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -152,17 +166,47 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextFormField(
+                  key: const Key('request-title-field'),
                   controller: _titleController,
                   maxLength: AppConstants.maxTitleLength,
                   textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_showPreview) setState(() {});
+                  },
                   validator: Validators.validateTitle,
                   decoration: const InputDecoration(
-                    labelText: 'Request title',
+                    labelText: 'Title',
                     hintText: 'e.g., Pick up groceries for senior neighbor',
                     prefixIcon: Icon(Icons.title_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('request-description-field'),
+                  controller: _descriptionController,
+                  maxLines: 4,
+                  maxLength: AppConstants.maxDescriptionLength,
+                  onChanged: (_) {
+                    if (_showPreview) setState(() {});
+                  },
+                  validator: Validators.validateDescription,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText:
+                        'Describe what help is needed, items, or special instructions.',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _FormSectionCard(
+            icon: Icons.category_outlined,
+            title: 'Category & Urgency Level',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
                   'Category',
                   style: theme.textTheme.labelLarge?.copyWith(
@@ -170,6 +214,35 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                DropdownButtonFormField<HelpCategory>(
+                  key: const Key('request-category-dropdown'),
+                  initialValue: _selectedCategory,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.label_outline_rounded),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                  items: HelpCategory.values
+                      .map(
+                        (category) => DropdownMenuItem<HelpCategory>(
+                          value: category,
+                          child: Row(
+                            children: [
+                              Icon(category.icon, size: 18, color: colors.primary),
+                              const SizedBox(width: 10),
+                              Text(category.label),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedCategory = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -189,7 +262,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Text(
                   'Urgency level',
                   style: theme.textTheme.labelLarge?.copyWith(
@@ -200,6 +273,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<HelpUrgency>(
+                    key: const Key('request-urgency-selector'),
                     showSelectedIcon: false,
                     segments: HelpUrgency.values
                         .map(
@@ -217,41 +291,85 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                         setState(() => _selectedUrgency = selection.first),
                   ),
                 ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _selectedUrgency.color
+                        .withValues(alpha: isDark ? 0.18 : 0.09),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _selectedUrgency.color
+                          .withValues(alpha: isDark ? 0.40 : 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _selectedUrgency.color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _urgencyHint(_selectedUrgency),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 14),
           _FormSectionCard(
             icon: Icons.location_on_outlined,
-            title: 'Details & Timing',
+            title: 'Location & Timing',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextFormField(
-                  controller: _descriptionController,
-                  maxLines: 4,
-                  maxLength: AppConstants.maxDescriptionLength,
-                  validator: Validators.validateDescription,
-                  decoration: const InputDecoration(
-                    labelText: 'Details',
-                    hintText:
-                        'Describe what help is needed, items, or instructions.',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _neighborhoodController,
+                  key: const Key('request-location-field'),
+                  controller: _locationController,
                   maxLength: AppConstants.maxNeighborhoodLength,
                   textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_showPreview) setState(() {});
+                  },
                   validator: Validators.validateNeighborhood,
-                  decoration: const InputDecoration(
-                    labelText: 'Neighborhood / area',
-                    hintText: 'e.g., Greenview Heights',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                  decoration: InputDecoration(
+                    labelText: 'Location',
+                    hintText: 'e.g., Greenview Heights, Block B',
+                    prefixIcon: const Icon(Icons.location_on_outlined),
+                    suffixIcon: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _locationController.text =
+                              widget.controller.profile.neighborhood;
+                        });
+                      },
+                      child: const Text(
+                        'My area',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  key: const Key('request-timeframe-field'),
                   controller: _timeframeController,
                   textInputAction: TextInputAction.next,
                   validator: Validators.validateTimeframe,
@@ -274,6 +392,45 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: SwitchListTile(
+              title: const Text(
+                'Preview request card',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'Check how your post will appear to neighbors',
+                style: TextStyle(fontSize: 12),
+              ),
+              value: _showPreview,
+              onChanged: (value) => setState(() => _showPreview = value),
+            ),
+          ),
+          if (_showPreview) ...[
+            const SizedBox(height: 12),
+            _RequestPreviewCard(
+              title: _titleController.text.trim().isEmpty
+                  ? 'Your request title will appear here'
+                  : _titleController.text.trim(),
+              description: _descriptionController.text.trim().isEmpty
+                  ? 'Your description will appear here so neighbors know how to help.'
+                  : _descriptionController.text.trim(),
+              category: _selectedCategory,
+              urgency: _selectedUrgency,
+              location: _locationController.text.trim().isEmpty
+                  ? 'Location'
+                  : _locationController.text.trim(),
+              timeframe: _timeframeController.text.trim().isEmpty
+                  ? 'Today'
+                  : _timeframeController.text.trim(),
+            ),
+          ],
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
@@ -303,6 +460,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
+            key: const Key('submit-request-button'),
             onPressed: _submitting ? null : _submit,
             icon: _submitting
                 ? const SizedBox(
@@ -350,6 +508,118 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         ),
       ),
       body: formContent,
+    );
+  }
+}
+
+class _RequestPreviewCard extends StatelessWidget {
+  const _RequestPreviewCard({
+    required this.title,
+    required this.description,
+    required this.category,
+    required this.urgency,
+    required this.location,
+    required this.timeframe,
+  });
+
+  final String title;
+  final String description;
+  final HelpCategory category;
+  final HelpUrgency urgency;
+  final String location;
+  final String timeframe;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.blueTintBorder, width: 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4.5, color: urgency.color),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CategoryPill(category: category),
+                        const SizedBox(width: 6),
+                        UrgencyBadge(urgency: urgency),
+                        const Spacer(),
+                        const StatusBadge(status: RequestStatus.open),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            location,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.schedule_outlined,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            timeframe,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

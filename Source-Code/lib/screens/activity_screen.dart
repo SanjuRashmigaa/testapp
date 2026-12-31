@@ -106,6 +106,7 @@ class _RequestListTab extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, HelpRequest req) {
+    final messenger = ScaffoldMessenger.of(context);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -125,8 +126,8 @@ class _RequestListTab extends StatelessWidget {
               if (dialogContext.mounted) {
                 Navigator.pop(dialogContext);
               }
-              if (deleted && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+              if (deleted) {
+                messenger.showSnackBar(
                   SnackBar(
                     content: const Text('Request deleted.'),
                     action: SnackBarAction(

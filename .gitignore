@@ -1,0 +1,28 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml
+*.log
+
+# Unrelated local template folder (contains local tooling/logs)
+greatest/
+
+# Generated binaries & local secrets
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+android/local.properties
+Source-Code/android/local.properties
+Source-Code/android/key.properties
+
+# Flutter / Dart build artifacts
+Source-Code/.dart_tool/
+Source-Code/.packages
+Source-Code/.flutter-plugins-dependencies
+Source-Code/build/
+Source-Code/coverage/
+Source-Code/.widget_preview/

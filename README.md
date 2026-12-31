@@ -59,7 +59,13 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 - Animated blue/white/light-grey splash screen featuring the custom **HelpriaLogo** emblem, **Helpria** wordmark, and exact tagline **`"Connect , Help , Support."`**.
 - Matches the native Android launch background (`launch_background.xml`) with a smooth fade/scale transition directly into the main feed once local data initializes.
 
-### 2. Community Help Feed (`FeedScreen`)
+### 2. Local Authentication (`LoginScreen`, `RegisterScreen`, `LogoutScreen`, `AuthService`)
+- **Login Page (`LoginScreen`):** Email & password validation, password visibility toggle, inline generic error banner (prevents account enumeration), and link to Registration.
+- **Registration Page (`RegisterScreen`):** Full name, email, phone, neighborhood, password with live **strength meter**, confirm password match check, community safety checkbox, and duplicate email detection.
+- **Logout Page (`LogoutScreen`):** Dedicated sign-out confirmation page accessible from **Profile → Account → Log Out**, displaying active user info and local data privacy reassurance.
+- **Local Password Security (`SecurityUtils`):** Passwords are never stored in plaintext — each account generates a random 16-byte salt (`Random.secure()`) and stores an iteratively stretched SHA-256 hash verified with constant-time comparison.
+
+### 3. Community Help Feed (`FeedScreen`)
 - **Local Support Hub Banner:** Displays live counts of `Open`, `Active` (`In Progress`), and `Resolved` requests with a quick **Ask Help** button.
 - **Live Search:** Instant keyword filtering across title, description, neighborhood, category, and requester name.
 - **Multi-Filter Controls:** Horizontal category chips (`All`, `Groceries`, `Medical`, `Elderly Care`, `Transport`, `Repairs`, `Tutoring`, `Emergency`), plus a filter sheet for **Open Only** and **Urgency Level** (`Low`, `Medium`, `High`, `Urgent`).
@@ -106,7 +112,8 @@ This edition runs completely **offline-first** using `SharedPreferences` local s
 |---|---|---|
 | **Framework & Language** | Flutter / Dart | `sdk: '>=3.4.0 <4.0.0'` |
 | **UI Design System** | Material 3 (`package:material_ui/material_ui.dart` `^1.14.0`) | Modern blue (`#1D4ED8` / `#2563EB`), white (`#FFFFFF`), and light grey (`#F3F4F6`) palette with dark mode |
-| **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`) |
+| **State Management** | `ChangeNotifier` + `ListenableBuilder` | Lightweight, testable reactive state (`HelpriaController`, `AuthService`) |
+| **Crypto / Password Hashing** | `crypto` | `^3.0.3` — salted, stretched SHA-256 local password hashing |
 | **Local Storage** | `shared_preferences` | `^2.3.3` (resolved `2.5.6`) — persistent JSON storage on device |
 | **Linting / Static Analysis** | `flutter_lints` | `^6.0.0` via `analysis_options.yaml` |
 | **Testing** | `flutter_test` | Unit & widget testing with mocked `SharedPreferences` |
@@ -194,6 +201,8 @@ flowchart LR
 | `helpria_flags_v1` | JSON Array string | Local safety flags submitted for requests |
 | `helpria_profile_v1` | JSON Object string | Local user profile & volunteer skills |
 | `helpria_settings_v1` | JSON Object string | Theme mode, urgent highlight, neighborhood-only filter |
+| `helpria_accounts_v1` | JSON Array string | Locally registered accounts (`id`, `fullName`, `email`, `phone`, `neighborhood`, `salt`, `passwordHash`) |
+| `helpria_session_v1` | `String` | Currently signed-in account `id` (cleared on logout) |
 
 ### `HelpRequest` Schema (`helpria_requests_v1` item)
 
@@ -360,7 +369,8 @@ flutter install
 
 - **Zero Unnecessary Permissions (Main Manifest):** `Source-Code/android/app/src/main/AndroidManifest.xml` does **not** request `INTERNET`, location, camera, contacts, SMS, or external storage permissions in release builds. *(Debug/profile manifests only include `INTERNET` for Flutter hot reload/DevTools.)*
 - **Backup Disabled (`android:allowBackup="false"`):** Prevents unencrypted automatic device cloud backups of local app data.
-- **Strict Input Validation & Length Limits:** All text inputs (request titles, descriptions, neighborhoods, offer messages, profile fields, contact notes) enforce length bounds and non-empty checks via `Validators`.
+- **Local Credential Protection:** `AuthService` stores only random per-user salts (`Random.secure()`) and iteratively stretched SHA-256 hashes (never plaintext passwords), verifies credentials in constant time, and returns a generic `"Invalid email or password."` error on login failure to prevent account enumeration.
+- **Strict Input Validation & Length Limits:** All text inputs (request titles, descriptions, neighborhoods, offer messages, profile fields, contact notes, email, phone, password strength, confirm password) enforce bounds and format checks via `Validators`.
 - **Safe Local Deserialization:** `LocalStorageService` wraps JSON decoding in `try`/`catch` blocks, validates required keys (`id`, `title`, `requestId`), skips malformed items, and falls back to safe defaults.
 - **Plain-Text Safe Rendering:** All user-generated text is rendered with native Flutter `Text` widgets (no WebView / raw HTML evaluation).
 - **No Hardcoded Secrets or Credentials:** Zero API keys, tokens, or passwords are stored in source control.
